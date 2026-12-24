@@ -11,9 +11,9 @@ Punch, duck and jump in front of your Mac's camera, and a boxing cat copies ever
 
 [**Download for Mac**](../../releases/latest) &nbsp;·&nbsp; [Who you will meet](#who-you-will-meet) &nbsp;·&nbsp; [How it works](#how-it-works) &nbsp;·&nbsp; [Build it](#build-it-yourself)
 
-<img src="docs/play.gif" width="720" alt="A player in front of a webcam punches, slams, ducks and jumps, and the cat does the same">
+<img src="docs/play.gif" width="720" alt="A person in a living room plays in front of a laptop: they jump, slam both fists down, duck and punch, and the cat on the screen does the same">
 
-<sub>Real gameplay with a simulated player. The picture in the corner is what the camera sees, enlarged here.</sub>
+<sub>The real game, played by a simulated player in a rendered living room. The large picture is the laptop's screen, enlarged.</sub>
 
 </div>
 
@@ -104,6 +104,7 @@ body-tracker/.venv/bin/python body-tracker/server.py
 | `guide.js`, `layout.js`, `sound.js` | The "How to play" page, the holes, all music and sounds |
 | `mac/` | The Mac app: a window, a small local server, and the tracker on the Neural Engine |
 | `body-tracker/` | The [body tracker](body-tracker), which also works by itself |
+| `demo/` | `make.sh` films a game with the simulated player and renders the animation above, with Blender |
 
 **Testing without getting up:** `?fake` at the end of the address replaces you with a simulated player who is filmed by a pretend webcam and seen through the real tracker. `?fake#mix&blur=0.8&lag=2` gives him a blurry, late camera; `?fake#distance=1.35&height=1.15&pitch=26` puts a laptop right in front of him. `node hits.test.mjs` and `node moves.test.mjs` check the rules.
 

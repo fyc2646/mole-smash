@@ -6,3 +6,4 @@ body-tracker/models/*.onnx
 body-tracker/models/*.part
 body-tracker/models/cache/
 body-tracker/motion.json
+demo/work/
