@@ -14,6 +14,9 @@ const ROUNDS = [
   { every: 0.82, stay: 1.55, most: 2, gold: 0.08, helmet: 0, twin: 0.14, bunny: 0, tough: 0, danger: 14, threats: ['barrel'], first: [[8, 'twin'], [16, 'flyer'], [21, 'twin'], [34, 'flyer']] },
   { every: 0.7, stay: 1.35, most: 3, gold: 0.1, helmet: 0.16, twin: 0.1, bunny: 0.16, tough: 0, danger: 10, threats: ['hammer', 'barrel'], first: [[4, 'bunny'], [15, 'flyer'], [35, 'flyer']], big: 'BUNNIES!', small: 'Never hit them. Jump over barrels, duck under the hammer' },
   { every: 0.6, stay: 1.2, most: 3, gold: 0.12, helmet: 0.2, twin: 0.1, bunny: 0.14, tough: 0.08, danger: 10, threats: ['hammer', 'barrel'], first: [[4, 'tough'], [15, 'flyer'], [26, 'tough'], [35, 'flyer']], big: 'TOUGH MOLES!', small: 'It takes five quick punches to knock one out' }];
+// The endless game: a level every 30 seconds, each quicker and the first ones with somebody new. From the tenth on it stays as fast as it is.
+const LEVEL = 30, TOP = 10, NEW = { 2: 'twin', 3: 'helmet', 4: 'bunny', 5: 'tough' }, PATIENCE = 20;      // PATIENCE: seconds out of the picture until the game is over
+const climb = n => { const k = (n - 1) / (TOP - 1), from = l => n >= l ? 1 : 0; return { every: 0.95 - 0.4 * k, stay: 1.7 - 0.6 * k, most: n < 4 ? 2 : 3, gold: 0.1, twin: 0.1 * from(2), helmet: 0.18 * from(3), bunny: 0.14 * from(4), tough: 0.08 * from(5), danger: 13 - 4 * k, threats: n < 3 ? ['barrel'] : ['hammer', 'barrel'] }; };
 const HINTS = { twin: ['TWINS!', 'Hit both at once'], bunny: ['BUNNY!', 'Do not hit it'], tough: ['TOUGH ONE!', 'Punch, punch, punch'], helmet: ['HELMET!', 'Hit it hard'], gold: ['GOLD!', 'Quick, triple points'], flyer: ['LOOK UP!', 'Get under him and jump. Higher is better'] };
 const WARN = 1.5, SWOOP = 0.62, PUNCHES = 5, TOGETHER = 0.8;      // seconds of warning, seconds the hammer takes across; hits for a tough mole; seconds between twins
 const ROLL = 2.8, BETWEEN = 1.05;      // barrels: metres a second, seconds from one to the next
@@ -29,14 +32,14 @@ function favourTracking(ms) {
 }
 
 // ---------- State ----------
-const player = new Player(); let sound = null, mode = 'title', now = 0, t = 0, shake = 0, slow = 0, game = null, moles = [], spawnAt = 0, lastSpots = [], king = null, threat = null, pair = null, wasUp = false, landedAt = -9, sayUntil = 0;
-const store = { get speed() { return Number(localStorage.getItem('mole-speed') ?? 0); }, set speed(v) { localStorage.setItem('mole-speed', v.toFixed(2)); }, get usual() { return Number(localStorage.getItem('mole-usual') ?? 0); }, set usual(v) { localStorage.setItem('mole-usual', v.toFixed(2)); }, get jump() { return Number(localStorage.getItem('mole-jump') ?? 0); }, set jump(v) { localStorage.setItem('mole-jump', v); }, get level() { return Number(localStorage.getItem('mole-level') ?? 1); }, set level(v) { localStorage.setItem('mole-level', v); } };
+const player = new Player(); let sound = null, mode = 'title', endless = false, now = 0, t = 0, shake = 0, slow = 0, game = null, moles = [], spawnAt = 0, lastSpots = [], king = null, threat = null, pair = null, wasUp = false, landedAt = -9, sayUntil = 0;
+const store = { get speed() { return Number(localStorage.getItem('mole-speed') ?? 0); }, set speed(v) { localStorage.setItem('mole-speed', v.toFixed(2)); }, get usual() { return Number(localStorage.getItem('mole-usual') ?? 0); }, set usual(v) { localStorage.setItem('mole-usual', v.toFixed(2)); }, get jump() { return Number(localStorage.getItem('mole-jump') ?? 0); }, set jump(v) { localStorage.setItem('mole-jump', v); }, get longest() { return Number(localStorage.getItem('mole-longest') ?? 0); }, set longest(v) { localStorage.setItem('mole-longest', v.toFixed(1)); }, get level() { return Number(localStorage.getItem('mole-level') ?? 1); }, set level(v) { localStorage.setItem('mole-level', v); } };
 const drawGuide = buildGuide(view), pool = {}; for (const [k, n] of [['plain', 5], ['helmet', 3], ['gold', 2], ['twin', 4], ['bunny', 3], ['tough', 2], ['flyer', 2], ['king', 1]]) pool[k] = Array.from({ length: n }, () => view.buildMole(k));
-const newGame = () => ({ score: 0, streak: 0, longest: 0, hits: 0, escaped: 0, round: 0, power: [[], [], []], royal: 0, speeds: [], top: 0, bells: 0, hp: 1, beaten: false, level: store.level, charge: 0, told: new Set(), due: [], dangerAt: 0, turns: 0, swings: 0, ducks: 0, highest: 0, caught: null, doubles: 0, smashes: 0, bunnies: 0, dizzy: 0, attacks: 0, order: Math.random() < 0.5 ? ['hammer', 'barrel'] : ['barrel', 'hammer'], kingAt: 0, spot: 0 });
+const newGame = () => ({ score: 0, streak: 0, longest: 0, hits: 0, escaped: 0, round: 0, power: [[], [], []], royal: 0, speeds: [], top: 0, bells: 0, hp: 1, beaten: false, level: endless ? 1 : store.level, step: 0, paused: false, lasted: 0, charge: 0, told: new Set(), due: [], dangerAt: 0, turns: 0, swings: 0, ducks: 0, highest: 0, caught: null, doubles: 0, smashes: 0, bunnies: 0, dizzy: 0, attacks: 0, order: Math.random() < 0.5 ? ['hammer', 'barrel'] : ['barrel', 'hammer'], kingAt: 0, spot: 0 });
 /** Every king you beat makes the next game quicker. */
-const pace = () => Math.max(0.62, 0.94 ** (game.level - 1));
-/** The speed your hits are measured against: your third fastest, so that one freak reading cannot make every helmet unbreakable. */
-const third = () => game.speeds.toSorted((a, b) => b - a)[2] ?? 0, reference = () => Math.max(4, third(), store.usual * 0.9);
+const pace = () => endless ? 1 : Math.max(0.62, 0.94 ** (game.level - 1)), rule = () => endless ? climb(game.level) : ROUNDS[game.round], tempo = () => endless ? 1 + 0.025 * (game.level - 1) : 1, time = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+/** The speed your hits are measured against: your third fastest, so that one freak reading cannot make every helmet unbreakable. In the endless game only of the last minute or so, because arms get tired. */
+const third = () => game.speeds.slice(endless ? -60 : 0).toSorted((a, b) => b - a)[2] ?? 0, reference = () => Math.max(4, third(), store.usual * 0.9);
 
 function say(big, small = '', secs = 1.2, below = mode === 'king' && !(threat && !threat.judged) || mode === 'work' && !!flyer()) { const [b, i] = $('say').children; b.textContent = big; i.textContent = small; $('say').style.top = below ? '62vh' : ''; sayUntil = now + secs; }
 function pop(at, big, small, cls = '') { const [u, v] = view.project(at), d = Object.assign(document.createElement('div'), { className: `pop fat ${cls}` }); d.textContent = big; if (small) d.append(Object.assign(document.createElement('small'), { textContent: small })); d.style.left = `${clamp(u * 100, 8, 92)}%`; d.style.top = `${clamp(v * 100, 10, 88)}%`; $('hud').append(d); setTimeout(() => d.remove(), 750); }
@@ -47,7 +50,7 @@ function raise(kind, [x, y], stay) { const m = pool[kind].find(m => !moles.inclu
 const alive = m => m.state === 'up' && m.age < m.stay, any = a => a[Math.floor(Math.random() * a.length)], flyer = () => moles.find(m => m.kind === 'flyer' && alive(m));
 function hint(kind) { if (HINTS[kind] && !game.told.has(kind)) { game.told.add(kind); say(...HINTS[kind], kind === 'flyer' ? 2.4 : 1.8, kind === 'flyer' || undefined); } }
 function spawn(wanted) {
-  const r = ROUNDS[game.round], stay = r.stay * pace() ** 0.7, open = HOLES.filter(h => !moles.some(m => m.x === h[0] && m.y === h[1])); let q = Math.random(), kind = wanted ?? 'plain'; if (!wanted) for (const k of ['gold', 'helmet', 'twin', 'bunny', 'tough']) if ((q -= r[k]) < 0) { kind = k; break; }
+  const r = rule(), stay = r.stay * pace() ** 0.7, open = HOLES.filter(h => !moles.some(m => m.x === h[0] && m.y === h[1])); let q = Math.random(), kind = wanted ?? 'plain'; if (!wanted) for (const k of ['gold', 'helmet', 'twin', 'bunny', 'tough']) if ((q -= r[k]) < 0) { kind = k; break; }
   if (kind === 'flyer') { if (flyer() || !raise('flyer', [any([-0.5, 0.5]), 2.42], 3.6 * pace() ** 0.5)) return false; hint(kind); return true; }
   if (kind === 'twin') { // two mirrored holes, joined by a rope
     const rows = [4, 6, 8, 10].filter(i => [i, i + 1].every(j => open.includes(HOLES[j]) && Math.abs(HOLES[j][0] - player.x * 1.1) > 0.36)); if (pair || !rows.length) { if (wanted) return false; kind = 'plain'; }
@@ -81,6 +84,7 @@ player.onReading = () => {
   favourTracking(player.last.cost.model);
   player.strikers.forEach((s, i) => { const f = i < 2 && hero.fist(i); if (f) { s.gloveWas = s.glove; s.glove = f; } });
   const up = moles.filter(m => m.state === 'up' && m.age > 0.07 && m.kind !== 'flyer');
+  if (diary.length > 9000) diary.splice(0, 3000);      // five minutes are plenty
   if (game && ['work', 'king'].includes(mode)) diary.push({ t: r3(now), c: r3(player.readAt % 1e5), s: player.strikers.map(s => [...(s.p ?? [0, 0, 0]), s.sigma].map(r3)), g: player.strikers.slice(0, 2).map(s => s.glove?.map(r3)), a: player.strikers.map(s => s.arm?.map(r3)), m: up.map(m => [m.id, m.x, m.y, m.kind, r3(m.age), r3(m.stay)]), eye: r3(eyeZ), up: [r3(player.moves.rise), +player.air, r3(player.moves.low)] });
   if (!game || !['ready', 'work', 'king'].includes(mode)) return;
   if (threat?.kind === 'hammer') threat.low = Math.max(threat.low, threat.t > WARN + SWOOP / 2 - 0.12 ? player.moves.low : 0);
@@ -183,44 +187,55 @@ function settleIn(dt) {
 $('skip').onclick = () => enter('ready');
 
 // ---------- Rounds ----------
+/** Endless: every 30 seconds a level, and once at the top a word every minute. */
+function climbOn() {
+  const step = Math.floor(t / LEVEL), n = Math.min(TOP, step + 1); if (step === game.step) return; game.step = step; game.due = [...NEW[n] && n > game.level ? [[t + 1.5, NEW[n]]] : [], [t + 12, 'flyer'], ...n > 5 ? [[t + 24, 'flyer']] : []];
+  if (n > game.level) { game.level = n; game.round = n < 5 ? 0 : n < 8 ? 1 : 2; sound?.double(); sound?.faster(game.round, tempo()); say(`LEVEL ${n}`, n === TOP ? 'Top speed! From here it stays like this' : 'A little faster', 1.5); } else if (step % 2 === 0) { sound?.double(); say(`${step / 2} MINUTES!`, 'Still going', 1.5); }
+}
+/** Endless: whoever steps out of the picture has a break, and whoever stays out has finished. */
+function pausing() {
+  const out = !threat && player.away > 1.5; if (out !== game.paused) { game.paused = out; sound?.song(out ? 'rest' : 'work', game.round, out ? 1 : tempo()); if (!out) say('GO!', '', 0.8); }
+  if (out) { const left = Math.ceil(PATIENCE - player.away); say('BREAK', `Step back in to go on, or stay out to finish: ${left}`, 0.3, false); if (left <= 0) enter('end'); } return out;
+}
+$('stop').onclick = () => enter('end'); $('other').onclick = () => { endless = !endless; enter('ready'); };
 function enter(next) {
-  mode = next; t = 0; moles.forEach(m => { if (m.state === 'up') m.stay = Math.min(m.stay, m.age); });
+  if (mode === 'work') game.lasted = t; mode = next; t = 0; $('stop').hidden = !(endless && next === 'work'); moles.forEach(m => { if (m.state === 'up') m.stay = Math.min(m.stay, m.age); });
   document.body.classList.toggle('setup', next === 'setup'); $('skip').hidden = next !== 'setup'; if (next === 'setup') { setup = new Setup(); $('title').hidden = true; sound?.song('rest'); }
   if (next === 'ready') { game = newGame(); king = null; $('title').hidden = $('end').hidden = true; $('hud').hidden = true; sound?.song('rest'); }
   if (next === 'count') { say('3', '', 0.95); sound?.beep(); }
-  threat = pair = null; if (next === 'work') { spawnAt = 0; game.due = [...ROUNDS[game.round].first]; game.dangerAt = 10; game.turns = Math.floor(rand(2)); sound?.song('work', game.round); say(['GO!', 'FASTER!', 'EVERYTHING!'][game.round], '', 0.9); }
+  threat = pair = null; if (next === 'work') { spawnAt = 0; game.due = endless ? [[14, 'flyer']] : [...ROUNDS[game.round].first]; game.dangerAt = 10; game.turns = Math.floor(rand(2)); sound?.song('work', game.round); say(['GO!', 'FASTER!', 'EVERYTHING!'][game.round], '', 0.9); }
   if (next === 'rest') { sound?.song('rest'); const p = game.power[game.round], avg = p.reduce((a, b) => a + b, 0) / (p.length || 1); say('BREATHE', p.length ? `${p.length} hits, averaging ${Math.round(avg * MPH)} mph` : 'Shake it out', 4); }
   if (next === 'king') { king = raise('king', KINGS[0], 4); game.spot = 0; game.endAt = FINALE; game.kingAt = 9; say('MOLE KING!', 'Hit him wherever he comes up. Duck his hammer, jump his barrels', 2); sound?.bell(); }
   if (next === 'end') finish();
 }
 function begin() { diary.length = 0; enter('count'); $('hud').hidden = false; $('end').hidden = true; shown = 0; }
-/** Adds a score to the board and shows its four best, with the time each was set. Returns the best score before this one. */
+/** Each game has a board of its own. Adds a score to it and shows its four best, with the time each was set. Returns the best score before this one. */
 function board(score) {
-  const old = Number(localStorage.getItem('mole-best') ?? 0), list = JSON.parse(localStorage.getItem('mole-scores')) ?? (old ? [{ score: old }] : []), mine = { score, at: Date.now() }, top = (score ? [...list, mine] : list).sort((a, b) => b.score - a.score).slice(0, 4);      // mole-best: the one score kept before there was a board
-  localStorage.setItem('mole-scores', JSON.stringify(top)); $('board').hidden = !top.length;
+  const key = endless ? 'mole-scores-endless' : 'mole-scores', old = endless ? 0 : Number(localStorage.getItem('mole-best') ?? 0), list = JSON.parse(localStorage.getItem(key)) ?? (old ? [{ score: old }] : []), mine = { score, at: Date.now() }, top = (score ? [...list, mine] : list).sort((a, b) => b.score - a.score).slice(0, 4);      // mole-best: the one score kept before there was a board
+  localStorage.setItem(key, JSON.stringify(top)); $('board').hidden = !top.length; $('board').firstElementChild.textContent = endless ? 'Top scores: endless' : 'Top scores: 3-minute burst';
   $('scores').replaceChildren(...top.map(s => { const row = document.createElement('li'), when = document.createElement('time'), day = new Date(s.at), year = day.getFullYear() === new Date().getFullYear() ? undefined : 'numeric'; row.className = s === mine ? 'mine' : ''; row.append(Object.assign(document.createElement('b'), { textContent: s.score.toLocaleString('en-US') }), when); when.textContent = s.at ? day.toLocaleString('en-US', { year, month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'earlier'; return row; }));
   return list[0]?.score ?? 0;
 }
 function finish() {
   sound?.song('off'); sound?.fanfare(); $('hud').hidden = true; $('end').hidden = false; if (king && king.state === 'up') king.stay = 0;
-  const all = game.power.flat(), mean = a => a.reduce((x, y) => x + y, 0) / (a.length || 1), kept = game.power[0].length && game.power[2].length ? Math.round(100 * mean(game.power[2]) / mean(game.power[0])) : null, best = board(game.score), record = game.score > best, faster = game.top > store.speed && store.speed > 0;
-  $('verdict').textContent = game.beaten ? `The king is down! Next: level ${game.level + 1}` : game.level > 1 ? `The king got away on level ${game.level}` : 'The king got away'; $('total').textContent = game.score.toLocaleString('en-US');
-  $('stats').innerHTML = [['hits', game.hits], ['fastest hit', `${Math.round(game.top * MPH)} mph`], ['highest jump', game.highest ? `${game.highest} cm` : 'none'], ['ducked and jumped', `${game.ducks}/${game.swings}`], ['bunnies hit', game.bunnies], ['power kept to the end', kept ? `${kept}%` : 'n/a']].map(([k, v]) => `<div><dt>${k}</dt><dd class="fat">${v}</dd></div>`).join('');
-  $('again').textContent = `${record && best ? 'New high score! ' : ''}${faster ? 'Your fastest hit ever. ' : ''}${game.highest > store.jump && store.jump ? 'Your highest jump ever. ' : ''}Get your breath back, then hit the mole to go again.`; if (game.top > store.speed) store.speed = game.top; if (game.highest > store.jump) store.jump = game.highest; store.usual = Math.max(third(), store.usual * 0.9); if (game.beaten) store.level = game.level + 1; $('keep').textContent = window.APP ? '' : 'Missed hits? Press S to save how you moved, as numbers without video, on this computer.';
+  const all = game.power.flat(), mean = a => a.reduce((x, y) => x + y, 0) / (a.length || 1), kept = game.power[0].length && game.power[2].length ? Math.round(100 * mean(game.power[2]) / mean(game.power[0])) : null, best = board(game.score), record = game.score > best, faster = game.top > store.speed && store.speed > 0, longer = endless && game.lasted > store.longest && store.longest > 0;
+  $('verdict').textContent = endless ? `You kept going for ${time(game.lasted)}` : game.beaten ? `The king is down! Next: level ${game.level + 1}` : game.level > 1 ? `The king got away on level ${game.level}` : 'The king got away'; $('total').textContent = game.score.toLocaleString('en-US');
+  $('stats').innerHTML = [['hits', game.hits], ['fastest hit', `${Math.round(game.top * MPH)} mph`], ['highest jump', game.highest ? `${game.highest} cm` : 'none'], ['ducked and jumped', `${game.ducks}/${game.swings}`], ['bunnies hit', game.bunnies], endless ? ['level reached', game.level] : ['power kept to the end', kept ? `${kept}%` : 'n/a']].map(([k, v]) => `<div><dt>${k}</dt><dd class="fat">${v}</dd></div>`).join('');
+  $('again').textContent = `${record && best ? 'New high score! ' : ''}${longer ? 'Your longest game ever. ' : ''}${faster ? 'Your fastest hit ever. ' : ''}${game.highest > store.jump && store.jump ? 'Your highest jump ever. ' : ''}Get your breath back, then hit the mole to go again.`; $('other').textContent = endless ? 'Switch to the 3-minute burst' : 'Switch to endless'; if (endless && game.lasted > store.longest) store.longest = game.lasted; if (game.top > store.speed) store.speed = game.top; if (game.highest > store.jump) store.jump = game.highest; store.usual = Math.max(third(), store.usual * 0.9); if (game.beaten) store.level = game.level + 1; $('keep').textContent = window.APP ? '' : 'Missed hits? Press S to save how you moved, as numbers without video, on this computer.';
 }
 
 function rules(dt) {
-  t += dt;
+  if (endless && mode === 'work' && pausing()) return; t += dt;
   if (mode === 'title') { if ((spawnAt -= dt) < 0) { spawnAt = 0.7; const h = HOLES[Math.floor(rand(12))]; if (!moles.some(m => m.x === h[0] && m.y === h[1])) raise(rand() < 0.2 ? 'gold' : rand() < 0.35 ? 'helmet' : 'plain', h, rand(2.4, 1.2)); } return; }
   if (mode === 'setup') settleIn(dt);
   if (mode === 'ready' || mode === 'end' && t > 4) {
-    if (!player.here) say('Step into view', '', 0.3); else if (mode === 'ready' && player.readings < 45) say('Stand tall', 'in the middle, arms down', 0.3);
-    else { if (mode === 'ready' && !player.centred) { player.recentre(); player.centred = true; } if (!moles.length) raise('plain', HOLES[5], 1e9); if (mode === 'ready') say('Hit the mole', 'to start', 0.3); else if (moles[0]?.age > 0.3) { mode = 'ready'; game = newGame(); } }
+    if (!player.here) { if (mode === 'ready') say('Step into view', '', 0.3); } else if (mode === 'ready' && player.readings < 45) say('Stand tall', 'in the middle, arms down', 0.3);
+    else { if (mode === 'ready' && !player.centred) { player.recentre(); player.centred = true; } if (!moles.length) raise('plain', HOLES[5], 1e9); if (mode === 'ready') say('Hit the mole', endless ? 'to start the endless game' : 'to start the 3-minute burst', 0.3); else if (moles[0]?.age > 0.3) { mode = 'ready'; game = newGame(); } }
   }
   if (mode === 'count') { const n = 3 - Math.floor(t / 0.8); if (n > 0 && $('say').firstElementChild.textContent !== String(n)) { say(String(n), '', 0.95); sound?.beep(); } if (t > 2.4) { sound?.beep(true); enter('work'); } }
-  if (mode === 'work') { const r = ROUNDS[game.round]; if (t > game.dangerAt && t < WORK - 4 && !pair && !flyer()) { game.dangerAt = t + r.danger; threaten(r.threats[game.turns++ % r.threats.length]); } if (game.caught && now - game.caught.at > 0.8) award(Math.round(100 * player.moves.peak / player.scale));
+  if (mode === 'work') { if (endless) climbOn(); const r = rule(), length = endless ? Infinity : WORK; if (t > game.dangerAt && t < length - 4 && !pair && !flyer()) { game.dangerAt = t + r.danger; threaten(r.threats[game.turns++ % r.threats.length]); } if (game.caught && now - game.caught.at > 0.8) award(Math.round(100 * player.moves.peak / player.scale));
     if (pair && (pair.hitAt ? now - pair.hitAt > TOGETHER : !alive(pair.a) || !alive(pair.b))) { for (const m of [pair.a, pair.b]) if (alive(m)) m.stay = m.age; pair = null; }      // too slow: the other one gets away
-    if ((spawnAt -= dt) < 0 && t < WORK - 0.7 && !(threat && !threat.judged) && !(flyer()?.age < 1.8)) { if (game.due[0]?.[0] < t && spawn(game.due[0][1])) game.due.shift(); else if (moles.filter(alive).length < r.most) spawn(); spawnAt = r.every * pace(); } if (player.away > 1.5 && !threat) say('Come back!', 'The camera has lost you', 0.3); if (t > WORK) enter(game.round < 2 ? 'rest' : 'king'); }
+    if ((spawnAt -= dt) < 0 && t < length - 0.7 && !(threat && !threat.judged) && !(flyer()?.age < 1.8)) { if (game.due[0]?.[0] < t && spawn(game.due[0][1])) game.due.shift(); else if (moles.filter(alive).length < r.most) spawn(); spawnAt = r.every * pace(); } if (player.away > 1.5 && !threat) say('Come back!', 'The camera has lost you', 0.3); if (t > length) enter(game.round < 2 ? 'rest' : 'king'); }
   if (mode === 'rest') { const left = REST - t; if (t > 4 && left > 3.2) { const n = ROUNDS[game.round + 1]; say(left > 8.5 ? 'BREATHE' : n.big, left > 8.5 ? 'Shake out your arms, walk it off' : n.small, 0.3); } if (left < 3 && Math.ceil(left) !== game.beeped) { game.beeped = Math.ceil(left); say(String(game.beeped), 'Get ready', 0.95); sound?.beep(); } if (t > REST) { game.round++; game.beeped = 0; enter('work'); } }
   if (mode === 'king') { moveKing(); if (t > game.endAt) enter('end'); }
 }
@@ -229,7 +244,7 @@ function rules(dt) {
 let eyeZ = 4.15, shown = 0, last = performance.now();
 function frame(stamp) {
   const real = clamp((stamp - last) / 1000, 0.001, 0.05); last = stamp; slow = Math.max(0, slow - real); const dt = slow > 0 ? real * 0.22 : real; now += real;
-  rules(real); if (game && mode === 'work') headbutt(); moveMoles(dt); moveThreat(dt); const title = mode === 'title', rolls = threat?.kind === 'barrel' ? threat.barrels.map(b => ({ b, left: threat.side * (b.x - player.x) / ROLL })) : [], o = title ? null : player.pose(stamp, threat?.kind === 'hammer' ? 'hammer' : rolls.length || flyer() ? 'jump' : '', rolls.some(({ b, left }) => !b.judged && left < 0.4), rolls.some(({ b, left }) => b.high && left > -0.05));
+  rules(real); if (game && mode === 'work') headbutt(); if (mode !== 'work' || !game.paused) moveMoles(dt); moveThreat(dt); const title = mode === 'title', rolls = threat?.kind === 'barrel' ? threat.barrels.map(b => ({ b, left: threat.side * (b.x - player.x) / ROLL })) : [], o = title ? null : player.pose(stamp, threat?.kind === 'hammer' ? 'hammer' : rolls.length || flyer() ? 'jump' : '', rolls.some(({ b, left }) => !b.judged && left < 0.4), rolls.some(({ b, left }) => b.high && left > -0.05));
   if (o && player.leap.start) { sound?.hop(); stage.land(player.x, 0); }
   if (o && player.leap.touch) { const k = Math.min(1, player.moves.peak / player.scale / 0.45); stage.land(player.x, k); sound?.thud(k); shake = Math.min(1, shake + 0.15 + 0.3 * k); }
   hero.show(title || !!o && mode !== 'setup');
@@ -237,17 +252,18 @@ function frame(stamp) {
   stage.fever = game && mode === 'work' ? multiplier() - 1 : 0; stage.light(moles, dt); stage.update(dt, now);
   shake *= Math.exp(-real * 7); eyeZ += ((mode === 'king' ? 4.6 : 4.15) - eyeZ) * Math.min(1, real * 3);
   $('say').style.opacity = clamp((sayUntil - now) * 6, 0, 1);
-  if (game && !$('hud').hidden) { shown += (game.score - shown) * Math.min(1, real * 14); $('score').textContent = Math.round(shown).toLocaleString('en-US'); const x = multiplier(); $('streak').textContent = game.streak > 2 ? `${game.streak} in a row${x > 1 ? `  ×${x}` : ''}` : ''; $('secs').textContent = Math.max(0, Math.ceil(mode === 'work' ? WORK - t : mode === 'rest' ? REST - t : mode === 'king' ? FINALE - t : WORK)); $('round').textContent = mode === 'king' ? 'Mole King' : mode === 'rest' ? 'Rest' : `Burst ${game.round + 1} of 3${game.level > 1 ? ` · Level ${game.level}` : ''}`; $('power').querySelector('i').style.width = `${game.charge * 100}%`; $('power').classList.toggle('full', game.charge >= 1); $('king').hidden = mode !== 'king'; $('king').querySelector('i').style.width = `${Math.max(0, game.hp) * 100}%`; }
+  if (game && !$('hud').hidden) { shown += (game.score - shown) * Math.min(1, real * 14); $('score').textContent = Math.round(shown).toLocaleString('en-US'); const x = multiplier(); $('streak').textContent = game.streak > 2 ? `${game.streak} in a row${x > 1 ? `  ×${x}` : ''}` : ''; $('secs').textContent = endless ? time(mode === 'work' ? t : 0) : Math.max(0, Math.ceil(mode === 'work' ? WORK - t : mode === 'rest' ? REST - t : mode === 'king' ? FINALE - t : WORK)); $('round').textContent = endless ? `Level ${game.level}${game.level === TOP ? ' · top speed' : ''}` : mode === 'king' ? 'Mole King' : mode === 'rest' ? 'Rest' : `Burst ${game.round + 1} of 3${game.level > 1 ? ` · Level ${game.level}` : ''}`; $('power').querySelector('i').style.width = `${game.charge * 100}%`; $('power').classList.toggle('full', game.charge >= 1); $('king').hidden = mode !== 'king'; $('king').querySelector('i').style.width = `${Math.max(0, game.hp) * 100}%`; }
   view.render({ mode, now, shake, eyeZ }); drawGuide(); requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
 
-$('go').onclick = async () => {
-  $('go').disabled = true; $('error').textContent = ''; $('go').textContent = 'Starting…'; sound ??= buildSound(); sound.ctx.resume(); $('title').querySelector('.small').hidden = true;
-  try { await player.start($('video'), part => { $('go').textContent = 'Getting ready…'; const p = $('title').querySelector('.small'); p.hidden = false; p.textContent = part === undefined ? 'The first start takes about 20 seconds. After that it is quick.' : `Loading the body tracker, ${Math.round(100 * part)}%. Next time it is quicker.`; }); $('cam').hidden = false; moles.forEach(m => { m.stay = Math.min(m.stay, m.age); }); enter('setup'); }
-  catch (e) { console.error(e); $('error').textContent = { NotAllowedError: window.APP ? 'The camera is off for Mole Smash. Turn it on in System Settings, Privacy & Security, Camera. Then try again.' : 'Camera access was blocked. Allow it from the camera icon in the address bar, then try again.', NotFoundError: 'No camera found. Plug one in, then try again.', NotReadableError: 'Another app is using the camera. Close it, then try again.' }[e.name] ?? e.message; $('go').disabled = false; $('go').textContent = 'Try again'; }
+// The two start buttons: which one you press is which game you play
+for (const [id, forever] of [['go', false], ['forever', true]]) $(id).onclick = async () => {
+  const both = [$('go'), $('forever')], word = $(id).firstElementChild, name = word.textContent, note = $('title').querySelector('.small'); endless = forever; both.forEach(b => { b.disabled = true; }); $('error').textContent = ''; word.textContent = 'Starting…'; sound ??= buildSound(); sound.ctx.resume();
+  try { await player.start($('video'), part => { word.textContent = 'Getting ready…'; note.textContent = part === undefined ? 'The first start takes about 20 seconds. After that it is quick.' : `Loading the body tracker, ${Math.round(100 * part)}%. Next time it is quicker.`; }); $('cam').hidden = false; moles.forEach(m => { m.stay = Math.min(m.stay, m.age); }); enter('setup'); }
+  catch (e) { console.error(e); $('error').textContent = { NotAllowedError: window.APP ? 'The camera is off for Mole Smash. Turn it on in System Settings, Privacy & Security, Camera. Then try again.' : 'Camera access was blocked. Allow it from the camera icon in the address bar, then try again.', NotFoundError: 'No camera found. Plug one in, then try again.', NotReadableError: 'Another app is using the camera. Close it, then try again.' }[e.name] ?? e.message; both.forEach(b => { b.disabled = false; }); word.textContent = name; }
 };
 addEventListener('keydown', async e => { if (e.key === 's' && !window.APP && location.hostname === 'localhost' && mode === 'end' && !e.repeat && !e.metaKey) $('keep').textContent = await fetch('/save', { method: 'POST', body: JSON.stringify({ diary, scale: player.scale }) }).then(r => r.ok, () => false) ? 'Saved to body-tracker/motion.json.' : 'Could not save.'; });
-window.ms = { get hammer() { return threat?.kind === 'hammer' ? threat : null; }, get threat() { return threat; }, threaten, spawn, ROLL, get pair() { return pair; }, WARN, SWOOP, player, get mode() { return mode; }, get setup() { return setup; }, get game() { return game; }, get moles() { return moles; }, get t() { return t; }, get now() { return now; }, get sound() { return sound; }, stage, raise, HOLES, enter, diary, get pixels() { return pixels; }, hero, view };
+window.ms = { get hammer() { return threat?.kind === 'hammer' ? threat : null; }, get threat() { return threat; }, threaten, spawn, ROLL, get pair() { return pair; }, WARN, SWOOP, player, get mode() { return mode; }, get setup() { return setup; }, get game() { return game; }, get moles() { return moles; }, get t() { return t; }, set t(v) { t = v; }, get endless() { return endless; }, get now() { return now; }, get sound() { return sound; }, stage, raise, HOLES, enter, diary, get pixels() { return pixels; }, hero, view };
 if (new URLSearchParams(location.search).has('fake')) await import('./fake-player.js');
 ms.ready = true;

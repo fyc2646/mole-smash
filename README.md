@@ -21,7 +21,8 @@ Punch, duck and jump in front of your laptop's camera, and a boxing cat copies e
 
 A workout is easy to put off. A quick game is not. Mole Smash is for the moment when you have been sitting too long: stand up, play a round, and go back to your day with your heart beating a little faster.
 
-- **It is short.** Three bursts of 45 seconds with a breather in between, then a final fight against the Mole King. It fits into any break.
+- **It is short.** The 3-minute burst has three rounds of 45 seconds with a breather in between, then a final fight against the Mole King. It fits into any break.
+- **Or it never stops.** Endless has no rests and gets faster every 30 seconds, up to level 10. Step out of the picture for a break, stay out when you have had enough.
 - **Your whole body plays.** You punch, duck, jump and slam both fists down, and you are too busy chasing moles to count repetitions.
 - **Effort pays off.** Faster punches and higher jumps score more, so there is always a reason to give it a little extra.
 - **It is easy to start.** Bending your knees counts as a duck, and a small hop clears a barrel. Each time you beat the king, the next game gets a bit quicker, and he gets tougher.

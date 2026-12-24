@@ -58,6 +58,6 @@ a.drive = time => {
 const t0 = performance.now(), blur = num('blur', 0), sheet = () => Object.assign(document.createElement('canvas'), { width: 1280, height: 720 }), smear = sheet(), pen = smear.getContext('2d'), N = blur ? 6 : 1, late = Array.from({ length: num('lag', 0) + 1 }, sheet), out = sheet(), outPen = out.getContext('2d'); let tick = 0;   // #lag=2: the camera delivers two frames late
 setInterval(() => {
   const t = (performance.now() - t0) / 1000; for (let i = 0; i < N; i++) { a.show(t - blur / 30 * (1 - (i + 1) / N)); pen.globalAlpha = 1 / (i + 1); pen.drawImage(a.canvas, 0, 0); }
-  late[tick % late.length].getContext('2d').drawImage(smear, 0, 0); outPen.drawImage(late[++tick % late.length], 0, 0);
+  late[tick % late.length].getContext('2d').drawImage(smear, 0, 0); outPen.drawImage(late[++tick % late.length], 0, 0); if (ms.gone) outPen.fillRect(0, 0, 1280, 720);      // ms.gone = true: the player walks away
 }, 1000 / 30);
 MediaDevices.prototype.getUserMedia = async () => out.captureStream();      // on the prototype: Safari's engine may forget changes to navigator.mediaDevices itself

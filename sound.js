@@ -14,14 +14,17 @@ export function buildSound() {
   const kick = (t, v) => osc('sine', 150, t, 0.14, 44).connect(env(t, v, 0.2)).connect(music), snare = (t, v) => { noise(t, 0.15, 'bandpass', 1900, 1100).connect(env(t, v, 0.13)).connect(music); osc('triangle', 210, t, 0.08, 150).connect(env(t, v * 0.5, 0.08)).connect(music); }, hat = (t, v) => noise(t, 0.04, 'highpass', 8000).connect(env(t, v, 0.04)).connect(music);
   // Four bars: Am, Am, F, E. Bass on the beat, chords off it, a fairground tune on top.
   const ROOT = [45, 45, 41, 40], CHORD = [[57, 60, 64], [57, 60, 64], [57, 60, 65], [56, 59, 64]], TUNE = { 0: 76, 2: 75, 4: 76, 6: 72, 8: 69, 12: 72, 14: 74, 16: 76, 18: 75, 20: 76, 22: 81, 24: 79, 28: 76, 32: 77, 34: 76, 36: 74, 38: 72, 40: 69, 44: 72, 48: 71, 50: 74, 52: 77, 54: 76, 56: 74, 58: 72, 60: 71, 62: 68 };
-  let zero = 0, step = 0, timer = 0, mode = 'off', heat = 0;
+  let zero = 0, step = 0, beat = S16, timer = 0, mode = 'off', heat = 0;
   const play = (i, t) => { const s = i % 16, bar = Math.floor(i / 16) % 4;
     if (mode === 'rest') { if (s % 8 === 0) tuba(t, ROOT[bar] - 12, 0.5); if (s === 4 || s === 12) hat(t, 0.08); return; }
     if (s % 4 === 0) { tuba(t, ROOT[bar] - (s % 8 ? 5 : 12) + (s % 8 ? 0 : 0), S16 * 3); kick(t, 0.8); } if (s % 4 === 2) { stab(t, CHORD[bar], 0.12, 0.09); hat(t, 0.13); } if (s % 8 === 4) snare(t, 0.4); if (heat > 0 && s % 2) hat(t, 0.06); if (heat > 1 && s >= 14) snare(t, 0.22);
     const n = TUNE[i % 64]; if (n) pipe(t, n + (heat > 1 ? 12 : 0), S16 * 1.7, 0.075); };
   return {
     ctx, out,
-    song(m, h = 0) { mode = m; heat = h; clearInterval(timer); if (m === 'off') return; zero = ctx.currentTime + 0.05; step = 0; timer = setInterval(() => { while (zero + step * S16 < ctx.currentTime + 0.18) { const t = zero + step * S16; if (t > ctx.currentTime - 0.02) play(step, t); step++; } }, 40); },
+    /** h: 0 to 2, how much is going on; k: how much quicker than usual. */
+    song(m, h = 0, k = 1) { mode = m; heat = h; beat = S16 / k; clearInterval(timer); if (m === 'off') return; zero = ctx.currentTime + 0.05; step = 0; timer = setInterval(() => { while (zero + step * beat < ctx.currentTime + 0.18) { const t = zero + step * beat; if (t > ctx.currentTime - 0.02) play(step, t); step++; } }, 40); },
+    /** Goes on with the same tune, quicker. */
+    faster(h, k) { heat = h; zero += step * (beat - S16 / k); beat = S16 / k; },
     pop() { const t = ctx.currentTime; osc('sine', 320 + Math.random() * 90, t, 0.09, 820).connect(env(t, 0.16, 0.1)).connect(fx); },
     escape() { const t = ctx.currentTime; for (const [k, f] of [[0, 620], [0.09, 540], [0.18, 460]]) osc('square', f, t + k, 0.06, f * 0.9).connect(env(t + k, 0.045, 0.07)).connect(fx); },
     whack(p) { const t = ctx.currentTime, v = 0.45 + 0.6 * Math.min(1.1, p); osc('sine', 190, t, 0.2 + p * 0.15, 38).connect(env(t, v, 0.22 + p * 0.2)).connect(fx); noise(t, 0.14, 'lowpass', 2200 + p * 4200, 260).connect(env(t, v * 0.8, 0.1 + p * 0.1)).connect(fx); const b = env(t + 0.03, 0.17, 0.32); osc('triangle', 260, t + 0.03, 0.3, 980 + p * 500).connect(b); b.connect(fx); b.connect(hall); if (p > 0.8) { noise(t, 0.6, 'lowpass', 900, 90).connect(env(t, 0.6, 0.6)).connect(fx); } },
