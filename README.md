@@ -1,130 +1,50 @@
 <div align="center">
 
-<img src="docs/icon.png" width="120" alt="The cat boxer">
+<img src="docs/icon.png" width="110" alt="The cat boxer">
 
 # Mole Smash
 
 **Get moving. Have fun.**
 
-Mole Smash turns three minutes of exercise into a game.<br>
-Punch, duck and jump in front of your laptop's camera, and a boxing cat copies every move.
+Punch, duck and jump in front of your laptop, and a boxing cat copies every move.
 
-[**Play in your browser**](https://gween1435.itch.io/mole-smash) &nbsp;·&nbsp; [Who you will meet](#who-you-will-meet) &nbsp;·&nbsp; [How it works](#how-it-works) &nbsp;·&nbsp; [Build it](#build-it-yourself)
+## [▶ Play now in your browser](https://gween1435.itch.io/mole-smash)
 
-<img src="docs/play.gif" width="720" alt="A person in a living room plays in front of a laptop: they jump, slam both fists down, duck and punch, and the cat on the screen does the same">
+Free. Nothing to install, nothing to hold.
 
-<sub>The real game, played by a simulated player in a rendered living room. The large picture is the laptop's screen, enlarged.</sub>
+<a href="https://gween1435.itch.io/mole-smash"><img src="docs/play.gif" width="720" alt="A person in a living room plays in front of a laptop: they jump, slam both fists down, duck and punch, and the cat on the screen does the same"></a>
 
 </div>
 
-## Why play
+## Been sitting too long?
 
-A workout is easy to put off. A quick game is not. Mole Smash is for the moment when you have been sitting too long: stand up, play a round, and go back to your day with your heart beating a little faster.
+Stand up, smash some moles, and sit back down with your heart beating faster.
 
-- **It is short.** The 3-minute burst has three rounds of 45 seconds with a breather in between, then a final fight against the Mole King. It fits into any break.
-- **Or it never stops.** Endless has no rests and gets faster every 30 seconds, up to level 10. Step out of the picture for a break, stay out when you have had enough.
-- **Your whole body plays.** You punch, duck, jump and slam both fists down, and you are too busy chasing moles to count repetitions.
-- **Effort pays off.** Faster punches and higher jumps score more, so there is always a reason to give it a little extra.
-- **It is easy to start.** Bending your knees counts as a duck, and a small hop clears a barrel. Each time you beat the king, the next game gets a bit quicker, and he gets tougher.
-- **You see yourself improve.** The game remembers your best scores, your fastest punch and your highest jump, and tells you when you beat them.
-- **It stays private.** The tracking runs in your browser. No account, and no video is stored or sent anywhere.
+- **3-minute burst:** three quick rounds, then the Mole King. Fits into any break.
+- **Endless:** no rests, faster and faster. How long can you last?
 
-## Play
+The harder you punch and the higher you jump, the more you score. Just don't hit the bunny.
 
-1. Open [the game](https://gween1435.itch.io/mole-smash) in Chrome or Edge, pick a game and allow the camera. There is nothing to install.
-2. Clear an arm's length on every side and mind the ceiling. The game shows you where to stand and how to tilt the camera, usually about two metres away.
-3. When it sees you well, hit the mole to start.
+<div align="center">
+<img src="docs/plain.png" width="100" alt="Mole"><img src="docs/gold.png" width="100" alt="Golden mole"><img src="docs/helmet.png" width="100" alt="Helmet mole"><img src="docs/twin.png" width="100" alt="Twins"><img src="docs/tough.png" width="100" alt="Tough mole"><img src="docs/flyer.png" width="100" alt="Flying mole"><img src="docs/bunny.png" width="100" alt="Bunny"><img src="docs/king.png" width="100" alt="Mole King">
+</div>
 
-<img src="docs/setup.jpg" width="720" alt="The set-up step: the camera picture with an outline of a cat to stand in, and the words: Open your arms wide">
+## How to play
 
-You need a laptop or computer with a camera. No graphics card needed. The first start loads up to 35 MB, later ones are quick.
+1. [Open the game](https://gween1435.itch.io/mole-smash) in Chrome or Edge, on a laptop or computer with a camera.
+2. Clear some space and step back about two metres (6 feet). The game shows you where to stand.
+3. Hit the mole to start!
 
-## Who you will meet
+Your camera picture never leaves your computer.
 
-<table>
-<tr valign="top">
-<td align="center" width="25%"><img src="docs/plain.png" width="180" alt=""><br><b>Mole</b><br><sub>Hit him fast. The harder you hit, the more he is worth.</sub></td>
-<td align="center" width="25%"><img src="docs/gold.png" width="180" alt=""><br><b>Golden mole</b><br><sub>Triple points, but he does not stay long.</sub></td>
-<td align="center" width="25%"><img src="docs/helmet.png" width="180" alt=""><br><b>Helmet mole</b><br><sub>Only a hard hit gets through.</sub></td>
-<td align="center" width="25%"><img src="docs/twin.png" width="180" alt=""><br><b>Twins</b><br><sub>Hit both at the same time for a big bonus.</sub></td>
-</tr>
-<tr valign="top">
-<td align="center"><img src="docs/tough.png" width="180" alt=""><br><b>Tough mole</b><br><sub>He takes five quick punches.</sub></td>
-<td align="center"><img src="docs/flyer.png" width="180" alt=""><br><b>Flying mole</b><br><sub>Get under him and jump. The higher, the better.</sub></td>
-<td align="center"><img src="docs/bunny.png" width="180" alt=""><br><b>Bunny</b><br><sub>Do not hit the bunny.</sub></td>
-<td align="center"><img src="docs/king.png" width="180" alt=""><br><b>Mole King</b><br><sub>The final fight. Dodge his attack, then hit him while he is dizzy.</sub></td>
-</tr>
-<tr valign="top">
-<td align="center"><img src="docs/hammer.png" width="180" alt=""><br><b>Hammer</b><br><sub>Duck.</sub></td>
-<td align="center"><img src="docs/barrel.png" width="180" alt=""><br><b>Barrels</b><br><sub>Jump. Later there are two, then three.</sub></td>
-<td align="center"><img src="docs/smash.png" width="180" alt=""><br><b>Power smash</b><br><sub>Both hands up, then slam them down.</sub></td>
-<td align="center"><img src="docs/row.png" width="180" alt=""><br><b>In a row</b><br><sub>Six hits double your points, twelve triple them.</sub></td>
-</tr>
-</table>
+## For developers
 
-## How it works
-
-An ordinary webcam sees a flat, blurry picture that is already old when it arrives. This is what happens between your fist and the mole, up to 30 times a second:
-
-| Step | What happens | Where |
-|---|---|---|
-| **See** | The part of the newest camera picture with you in it is cut out | `web/camera.js` |
-| **Understand** | [RTMPose](https://github.com/open-mmlab/mmpose/tree/main/projects/rtmpose) finds 26 points of your body in the flat picture, on ordinary processor cores | `web/camera.js` |
-| **Add depth** | Your arms have a known length, so what is missing in the picture must point at the camera | `web/camera.js` |
-| **Predict** | A Kalman filter weighs four guesses about how you are moving, and draws the cat where you are *now*, not where you were | `body-tracker/filter.js` |
-| **Judge** | Was that a punch, a jump, a duck, or just fidgeting? | `hits.js`, `moves.js` |
-| **Draw** | 60 pictures a second | `view.js`, `cat.js` |
-
-It measures the computer first and takes the smaller of two models when it is slow. On a MacBook Air with an M4 chip, finding your body takes about 12 ms.
-
-Three things turned out to be harder than they look:
-
-**Did that hit?** A single camera is bad at depth, so asking whether the glove touches the mole in 3D feels unfair. The game judges what *you* see: if your glove covers the mole on the screen, it counts, provided the arm was really thrown. Its speed is measured from the shoulder, so swaying and stepping do not score.
-
-**Is that a jump?** Standing up quickly looks much the same, and the 3D position wobbles by ten centimetres when a laptop looks up at you from close by. The place of your neck in the flat picture is steady to about one centimetre, so jumps are read from there. A 20 cm jump is reported as 17 to 19. The cat jumps more than three times as high as you do, so that he clears a barrel with room to spare. When one is close he takes off with your push, a moment before your feet leave the floor.
-
-**Where did the player go?** Close to a laptop, a good duck takes you right out of the picture. The game assumes that you went down, not away, and keeps the cat crouching until you come back.
-
-And one thing that is simply fun: **there is not a single picture or sound file in the game.** The fairground, the moles and the cat are painted in watercolour and ink by code when it starts, and the music and every *thwack* are synthesised while you play.
-
-## Build it yourself
-
-The build script is written for macOS and needs [uv](https://docs.astral.sh/uv) once, to shrink the tracking models. The result is one folder for any web host.
+Plain JavaScript, and not a single picture or sound file: code draws and plays everything. [RTMPose](https://github.com/open-mmlab/mmpose/tree/main/projects/rtmpose) finds your body on ordinary processor cores, no graphics card needed.
 
 ```sh
-web/build.sh               # makes dist/web and dist/mole-smash-web.zip (33 MB, 20 MB zipped)
-python3 web/serve.py       # shows it on http://localhost:8806
+web/build.sh            # builds the game into dist/web (on a Mac, with uv)
+python3 web/serve.py    # shows it on http://localhost:8806
+node web/play.mjs       # lets a simulated player test it (with Chrome)
 ```
 
-The host should send the two headers in `web/_headers`. On itch.io, upload the zip, choose "Click to launch in fullscreen" and tick "SharedArrayBuffer support". Without them browsers allow the tracker only one processor core, which is too little on a slow laptop.
-
-To change the game, edit a file, run `web/build.sh` again (it takes a few seconds) and reload the page.
-
-| Where | What |
-|---|---|
-| `main.js` | The rules: rounds, moles, hammer, barrels, king, score |
-| `player.js`, `hits.js`, `moves.js` | Your body on the stage, and what counts as a hit, a duck, a jump or a slam |
-| `view.js`, `cat.js`, `ink.js` | The fairground and the moles, the cat, and the watercolour tools they share |
-| `setup.js` | Finds you a good place to stand before the first game |
-| `guide.js`, `layout.js`, `sound.js` | The "How to play" page, the holes, all music and sounds |
-| `web/` | The body tracker, the build and a small local server |
-| `body-tracker/` | The [tracker the game started with](body-tracker), for Macs with an Apple chip. The game still uses its `filter.js`, and its simulated player for tests |
-| `demo/` | `make.sh` films a game with the simulated player and renders the animation above, with Blender |
-
-**Testing without getting up:** `?fake` at the end of the address replaces you with a simulated player who is filmed by a pretend webcam and seen through the real tracker. `?fake#mix&blur=0.8&lag=2` gives him a blurry, late camera; `?fake#distance=1.35&height=1.15&pitch=26` puts a laptop right in front of him. `node hits.test.mjs`, `node moves.test.mjs` and `node setup.test.mjs` check the rules, `node web/camera.test.mjs` the tracker. `node web/play.mjs` lets the simulated player play a burst and prints how many moles he hit; with `endless` at the end he plays the endless game at top speed.
-
-## Good to know
-
-- Only tried on one computer so far, a MacBook Air with an M4 chip. Not yet on Windows or an Intel laptop.
-- One player at a time.
-- This is real exercise. Warm up a little, wear shoes with grip, and stop if something hurts.
-
-## Licences
-
-**The game** is free software under the [GNU General Public License](LICENSE), version 3 or later. Use it, change it, pass it on; if you publish your version, publish its source under the same terms.
-
-**The tracking model** in the game, RTMPose, is under the [Apache License](web/licenses/RTMPose.txt).
-
-**The older tracker** in `body-tracker/` uses other models with [their own licence](body-tracker/models/LICENSE), for **non-commercial use only**. They are neither in this repository nor in the game. An [additional permission](LICENSE-EXCEPTION.txt) lets you combine the two.
-
-The game also contains [ONNX Runtime](https://github.com/microsoft/onnxruntime) (MIT) and the fonts Chewy and Barlow Condensed ([licences](FONTS-LICENSE.txt)).
+The game is free software under the [GPL](LICENSE), version 3 or later. It contains RTMPose ([Apache 2.0](web/licenses/RTMPose.txt)), ONNX Runtime ([MIT](web/licenses/onnxruntime.txt)) and two [open fonts](FONTS-LICENSE.txt). The older tracker in [`body-tracker/`](body-tracker) needs models that are for [non-commercial use only](body-tracker/models/LICENSE); a [special permission](LICENSE-EXCEPTION.txt) lets you combine them with this code.
