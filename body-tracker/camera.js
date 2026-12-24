@@ -11,15 +11,13 @@ const clock = () => performance.timeOrigin + performance.now();
 
 onmessage = async ({ data }) => {
   if (data.focal !== undefined) focal = data.focal;
-  if (data.socket) connect(data.socket, data.patience ?? 0);
+  if (data.socket) connect(data.socket);
   if (data.frame) take(data.frame, data.at);
   if (data.frames) { const r = data.frames.getReader(); for (;;) { const { value, done } = await r.read(); if (done) break; take(value); } }
 };
 
-/** patience: how many more times to try, half a second apart, when the tracker is not there yet. */
-function connect(url, patience) {
-  let open = false; ws = new WebSocket(url); ws.binaryType = 'arraybuffer'; ws.onmessage = answer; ws.onopen = () => { open = true; postMessage({ open }); };
-  ws.onclose = () => { if (open || !patience) return postMessage({ closed: true }); postMessage({ waiting: true }); setTimeout(connect, 500, url, patience - 1); };
+function connect(url) {
+  ws = new WebSocket(url); ws.binaryType = 'arraybuffer'; ws.onmessage = answer; ws.onopen = () => postMessage({ open: true }); ws.onclose = () => postMessage({ closed: true });
 }
 
 function take(frame, at) {

@@ -1,6 +1,6 @@
 # Body tracker
 
-Real-time 3D tracking of a whole body and both hands from an ordinary webcam, on a Mac with an Apple chip. Mole Smash runs on it, and it works by itself too.
+Real-time 3D tracking of a whole body and both hands from an ordinary webcam, on a Mac with an Apple chip. Mole Smash started on it, and it works by itself too. The game in the browser has a lighter tracker of its own, in `web/`.
 
     ./setup.sh                          # once; needs uv (https://docs.astral.sh/uv)
     .venv/bin/python server.py          # then open http://localhost:8802 in Chrome

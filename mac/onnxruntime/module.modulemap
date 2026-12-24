@@ -1,1 +1,0 @@
-module OnnxRuntime { header "onnxruntime_c_api.h" link "onnxruntime.1" export * }
