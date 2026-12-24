@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="connect-src 'self' blob: ws://localhost:* ws://127.0.0.1:* https://cdn.jsdelivr.net">
+<link rel="icon" href="data:,"><title>Mole Smash</title>
+<!-- only the simulated player (?fake) uses three.js -->
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/" } }</script>
+<style>
+  @font-face { font-family: Chewy; src: url(chewy.ttf); } @font-face { font-family: 'Barlow Condensed'; src: url(barlow.ttf); }
+  :root { --cream: #fff6e4; --red: #e2382f; --gold: #ffd84a; --ink: #3a2723; --wobbly: 12px 9px 14px 8px / 9px 13px 8px 14px; }
+  * { box-sizing: border-box; } [hidden] { display: none !important; }
+  body { margin: 0; height: 100vh; overflow: hidden; background: #7387c6; color: var(--cream); font: 600 20px/1.3 'Barlow Condensed', 'Arial Narrow', sans-serif; user-select: none; }
+  #world { position: fixed; inset: 0; overflow: hidden; } #world canvas { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; } #front { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  .fat, button, #round, #say i, .pop small { font-family: Chewy, sans-serif; font-weight: 400; } .fat { line-height: 1; letter-spacing: .01em; -webkit-text-stroke: .17em var(--ink); paint-order: stroke fill; } #round, #say i, .pop small { line-height: 1.2; font-style: normal; } #round, #say i, .pop small, #streak { -webkit-text-stroke: .2em var(--ink); paint-order: stroke fill; }
+
+  #hud { position: fixed; inset: 0; pointer-events: none; }
+  #score, #clock { position: absolute; right: 2.6vw; font-size: clamp(34px, 4.6vw, 74px); font-variant-numeric: tabular-nums; } #score { bottom: calc(3vh + 2.4vw); } #clock { top: 2.6vh; text-align: right; } #round { display: block; font-size: clamp(17px, 1.5vw, 24px); }
+  #streak { position: absolute; right: 2.7vw; bottom: 3vh; font-size: clamp(18px, 1.9vw, 30px); color: var(--gold); }
+  #power { position: absolute; left: 2.6vw; bottom: 3.4vh; width: min(420px, 27vw); } #power b { font-size: clamp(18px, 2vw, 34px); } #power div { margin-top: 6px; } #power i { width: 0; background: #ff8a1f; } #power.full i { background: var(--gold); animation: beat .4s ease-in-out infinite alternate; } #power.full b { color: var(--gold); } @keyframes beat { to { filter: brightness(1.7); } }
+  #king { position: absolute; left: 50%; bottom: 3.4vh; width: 34vw; transform: translateX(-50%); } #king i { background: var(--red); }
+  #power div, #king div { height: clamp(24px, 2.4vw, 36px); border: 4px solid var(--ink); border-radius: var(--wobbly); background: #4a3440; overflow: hidden; } #power i, #king i { display: block; height: 100%; }
+  #say { position: fixed; left: 0; right: 0; top: 7vh; text-align: center; pointer-events: none; opacity: 0; } #say b { display: block; font-size: clamp(46px, 7.4vw, 128px); } #say i { font-size: clamp(26px, 3.3vw, 54px); }
+  .pop { position: absolute; translate: -50% -50%; text-align: center; white-space: nowrap; font-size: clamp(24px, 2.9vw, 50px); animation: pop .75s ease-out forwards; } .pop small { display: block; font-size: .6em; } .pop.big { font-size: clamp(34px, 4.4vw, 74px); color: var(--gold); } .pop.weak { font-size: clamp(16px, 1.6vw, 26px); } .pop.bad { color: #ff9d8c; }
+  @keyframes pop { 0% { transform: scale(.3) rotate(-8deg); } 16% { transform: scale(1.2) rotate(-8deg); opacity: 1; } 60% { opacity: 1; } 100% { transform: translateY(-60px) scale(1) rotate(-8deg); opacity: 0; } }
+  #cam { position: fixed; right: 2.6vw; top: calc(4vh + 7.4vw); width: min(190px, 13vw); line-height: 0; background: #000; border: 4px solid var(--ink); border-radius: var(--wobbly); overflow: hidden; } #cam video { width: 100%; transform: scaleX(-1); }
+
+  main, #end { position: fixed; inset: 0; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; padding: 5vh 6vw; color: var(--ink); background: linear-gradient(80deg, #fff6e4f8 26%, #fff6e400 58%); }
+  h1 { margin: 0 0 16px; font-size: clamp(60px, 11vw, 176px); color: var(--red); } h1 span { color: var(--gold); display: block; } h1.fat, #total { -webkit-text-stroke-width: .1em; }
+  p { margin: 0 0 18px; max-width: 32ch; font-size: clamp(20px, 2vw, 30px); } .small { font-size: 17px; max-width: 46ch; margin: 16px 0 0; } #error { color: #b3231c; margin: 12px 0 0; } #error:empty { display: none; }
+  button { font-size: 30px; line-height: 1; padding: 14px 30px 16px; color: var(--cream); background: var(--red); border: 4px solid var(--ink); border-radius: 26px 18px 30px 16px / 18px 28px 16px 30px; cursor: pointer; } button:hover { background: #f4574c; } button:focus-visible { outline: 4px solid #5fc8ff; outline-offset: 3px; } button:disabled { background: #b59a86; cursor: progress; }
+  #total { font-size: clamp(70px, 11vw, 176px); color: var(--gold); font-variant-numeric: tabular-nums; } #end h2 { margin: 0; font-size: clamp(26px, 3.2vw, 52px); } #end h2, dd.fat { color: var(--red); -webkit-text-stroke: 0; } #again { max-width: 34ch; margin: 0; }
+  .row { display: flex; flex-wrap: wrap; gap: 14px; } #how { color: var(--ink); background: var(--gold); } #how:hover { background: #ffe680; }
+  #guide { width: min(1240px, 94vw); height: min(790px, 94vh); max-width: none; max-height: none; padding: 0 clamp(16px, 2vw, 30px) clamp(12px, 1.6vw, 22px); color: var(--ink); background: var(--cream); border: 5px solid var(--ink); border-radius: 26px 18px 30px 16px / 18px 28px 16px 30px; overflow: auto; } #guide::backdrop { background: #3a2723a0; } #guide[open] { display: flex; flex-direction: column; }
+  #guide header { position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; align-items: center; padding: 14px 0 10px; background: var(--cream); } #guide h2 { margin: 0; font: 400 clamp(30px, 3.2vw, 46px)/1 Chewy, sans-serif; color: var(--red); } #got { font-size: 24px; padding: 9px 24px 11px; }
+  #cards { flex: 1; margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(4, 1fr); grid-auto-rows: 1fr; gap: clamp(10px, 1.1vw, 16px); } #cards li { display: flex; flex-direction: column; min-height: 172px; }
+  #cards canvas { flex: 1 1 0; height: 0; min-height: 84px; width: 100%; object-fit: contain; background: #2b606c; border: 3px solid var(--ink); border-radius: var(--wobbly); } #cards .bunny canvas { background: #b8433c; } #cards .move canvas { background: #8a7fb0; }
+  #cards h3 { margin: 5px 0 0; font: 400 21px/1.1 Chewy, sans-serif; } #cards .bunny h3 { color: var(--red); } #cards p { margin: 0; min-height: 2.3em; max-width: none; font-size: 17px; line-height: 1.15; }
+  #board { position: absolute; right: 2.6vw; bottom: 6vh; width: clamp(230px, 23vw, 430px); padding: 1.1vw 1.3vw 1.2vw; background: var(--cream); border: 4px solid var(--ink); border-radius: var(--wobbly); } #board h3 { margin: 0 0 .5vw; font: 400 clamp(22px, 2.3vw, 42px)/1.1 Chewy, sans-serif; color: var(--red); }
+  #scores { margin: 0; padding: 0; list-style: none; counter-reset: place; } #scores li { counter-increment: place; display: flex; align-items: baseline; gap: .45em; padding: .1em .4em; border-radius: 8px; font-size: clamp(18px, 1.75vw, 32px); } #scores li::before { content: counter(place); flex: none; width: .7em; opacity: .55; } #scores b { font: 400 1.1em/1.3 Chewy, sans-serif; } #scores time { margin-left: auto; font-size: .78em; white-space: nowrap; } #scores .mine { background: var(--gold); }
+  dl { display: flex; flex-wrap: wrap; gap: 16px 38px; max-width: min(560px, 42vw); margin: 18px 0 22px; } dl div { display: flex; flex-direction: column; } dt { order: 2; font-size: 19px; } dd { margin: 0; font-size: clamp(26px, 3vw, 48px); }
+</style>
+</head>
+<body>
+<div id="hud" hidden><div id="score" class="fat">0</div><div id="streak" class="fat"></div><div id="clock" class="fat"><span id="secs"></span><span id="round"></span></div><div id="power"><b class="fat">SMASH</b><div><i></i></div></div><div id="king" hidden><div><i></i></div></div></div>
+<div id="say" role="status"><b class="fat"></b><i></i></div>
+<div id="cam" hidden><video id="video" playsinline muted></video></div>
+<main id="title"><h1 class="fat">Mole <span>Smash</span></h1><p>Hit them fast. The harder you hit, the more it counts.</p><div class="row"><button id="go">Turn on camera</button><button id="how">How to play</button></div><p id="error" role="alert"></p><p class="small">Three 45-second bursts with 15 seconds of rest between them. You will punch, duck and jump: clear an arm's length on every side, mind a low ceiling, and stand where the camera sees you, ideally down to your knees. Video stays on this computer.</p></main>
+<section id="end" hidden><h2 class="fat" id="verdict"></h2><div id="total" class="fat"></div><dl id="stats"></dl><p id="again"></p><p id="keep" class="small"></p><aside id="board"><h3>Top scores</h3><ol id="scores"></ol></aside></section>
+<dialog id="guide" aria-labelledby="meet"><header><h2 id="meet">Meet the moles</h2><button id="got" autofocus>Got it</button></header><ul id="cards"></ul></dialog>
+<script type="module" src="main.js"></script>
+</body>
+</html>

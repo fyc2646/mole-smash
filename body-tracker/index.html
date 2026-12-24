@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- The page may only talk to its own local server; three.js is the one outside file it loads. -->
+<meta http-equiv="Content-Security-Policy" content="connect-src 'self' blob: ws://localhost:* ws://127.0.0.1:* https://cdn.jsdelivr.net">
+<link rel="icon" href="data:,"><title>Body Tracker</title>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/" } }</script>
+<style>
+  * { box-sizing: border-box; } body { margin: 0; height: 100vh; overflow: hidden; background: #23262c; color: #f1eee8; font: 15px/1.45 system-ui, sans-serif; }
+  #stage, #photo { position: fixed; inset: 0; width: 100%; height: 100%; display: block; } #photo { object-fit: contain; background: #14161a; visibility: hidden; }
+  .mirror #stage, .mirror #photo, .mirror #inset video, .mirror #inset canvas { transform: scaleX(-1); } .overlay #photo { visibility: visible; } .overlay #inset { display: none; }
+  #inset { position: fixed; right: 20px; bottom: 20px; width: min(340px, 30vw); border-radius: 8px; overflow: hidden; line-height: 0; background: #000; } #inset video, #inset canvas { width: 100%; } #inset canvas { position: absolute; inset: 0; height: 100%; }
+  #numbers { position: fixed; left: 22px; top: 18px; display: flex; gap: 30px; font-variant-numeric: tabular-nums; } #numbers div { color: #b7b3ab; font-size: 13px; } #numbers b { display: block; font-size: 25px; font-weight: 650; color: #f1eee8; line-height: 1.2; }
+  .overlay #numbers { background: #14161ab8; padding: 10px 18px; border-radius: 8px; left: 14px; top: 12px; }
+  #tools { position: fixed; left: 22px; bottom: 20px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  button { font: inherit; font-weight: 600; color: #f1eee8; background: #3a3f48; border: 0; border-radius: 7px; padding: 9px 14px; cursor: pointer; } button:hover { background: #4a505b; } button:focus-visible, input:focus-visible { outline: 3px solid #e8793a; outline-offset: 2px; }
+  #tools label { display: flex; gap: 9px; align-items: center; background: #3a3f48; border-radius: 7px; padding: 7px 13px; } input[type=range] { width: 120px; accent-color: #e8793a; }
+  #start { position: fixed; inset: 0; display: grid; place-content: center; justify-items: start; gap: 12px; padding: 24px; background: #23262ce8; } #start h1 { margin: 0; font-size: 44px; line-height: 1.1; font-weight: 700; } #start p { margin: 0; max-width: 46ch; color: #d3cfc7; font-size: 17px; }
+  #go { background: #e8793a; color: #1d1208; font-size: 18px; padding: 13px 22px; margin-top: 6px; } #go:hover { background: #f58f54; } #go:disabled { background: #7b6a5e; cursor: progress; } #error { color: #ffb59a !important; }
+  #say { position: fixed; left: 50%; top: 84px; transform: translateX(-50%); padding: 10px 18px; border-radius: 8px; background: #14161acc; font-size: 18px; font-weight: 600; } [hidden] { display: none !important; }
+</style>
+</head>
+<body class="mirror">
+<video id="photo" playsinline muted></video><canvas id="stage"></canvas>
+<div id="numbers" hidden><div><b id="rate">0</b>readings a second</div><div><b id="late">0 ms</b>to read each one</div><div><b id="fps">0</b>pictures a second</div></div>
+<div id="inset" hidden><video id="video" playsinline muted></video><canvas id="dots"></canvas></div>
+<div id="tools" hidden><button id="view">Show on camera (O)</button><button id="reset">Front view (F)</button><label>Steadier <input id="lead" type="range" min="0" max="100" value="50" aria-label="Steadier or quicker"> Quicker</label><button id="save" title="Joint positions from the last 20 seconds, no pictures">Save motion data (S)</button></div>
+<div id="say" role="status" hidden></div>
+<main id="start"><h1>Body Tracker</h1><p>Stand where the camera can see you, ideally from head to feet. The figure copies you, fingers included. Drag to look around it.</p><button id="go">Turn on camera</button><p id="error" role="alert"></p><p style="font-size:14px">Video is processed on this computer and never leaves it.</p></main>
+<script type="module" src="app.js"></script>
+</body>
+</html>

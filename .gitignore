@@ -1,0 +1,8 @@
+dist/
+.DS_Store
+__pycache__/
+body-tracker/.venv/
+body-tracker/models/*.onnx
+body-tracker/models/*.part
+body-tracker/models/cache/
+body-tracker/motion.json

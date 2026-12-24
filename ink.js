@@ -1,0 +1,37 @@
+// The storybook hand: outlines, unsteady ink lines and watercolour washes, all in plain canvas. Outlines are lists of [x, y].
+export const TAU = Math.PI * 2, mix = (a, b, t) => a + (b - a) * t, lerp = (p, q, t) => [mix(p[0], q[0], t), mix(p[1], q[1], t)], LINE = '#3a2723';
+let seed = 11; export const rnd = (a = 1, b = 0) => { seed = seed * 16807 % 2147483647; return b + (a - b) * seed / 2147483647; };
+export const canvas = (w, h) => Object.assign(document.createElement('canvas'), { width: Math.ceil(w), height: Math.ceil(h) });
+
+export const ell = (cx, cy, rx, ry = rx, rot = 0, n = 48, a0 = 0, a1 = TAU) => Array.from({ length: a1 - a0 > 6.2 ? n : n + 1 }, (_, i) => { const a = a0 + (a1 - a0) * i / n, x = Math.cos(a) * rx, y = Math.sin(a) * ry; return [cx + x * Math.cos(rot) - y * Math.sin(rot), cy + x * Math.sin(rot) + y * Math.cos(rot)]; });
+/** A smooth curve through the points. */
+export function curve(pts, closed = false, k = 12) { const n = pts.length, out = [], at = i => closed ? pts[(i + n) % n] : pts[Math.max(0, Math.min(n - 1, i))]; for (let i = 0; i < (closed ? n : n - 1); i++) { const a = at(i - 1), b = at(i), c = at(i + 1), d = at(i + 2); for (let j = 0; j < k; j++) { const t = j / k, t2 = t * t, t3 = t2 * t, f = q => 0.5 * (2 * b[q] + (c[q] - a[q]) * t + (2 * a[q] - 5 * b[q] + 4 * c[q] - d[q]) * t2 + (3 * b[q] - a[q] - 3 * c[q] + d[q]) * t3); out.push([f(0), f(1)]); } } if (!closed) out.push(pts[n - 1]); return out; }
+/** Outline of a tube along a line; w: half-widths, spread evenly from one end to the other. Round ends, no folds on the inside of a bend. */
+export function tube(line, w) {
+  const n = line.length, W = line.map((_, i) => { const t = i / (n - 1) * (w.length - 1), j = Math.min(w.length - 2, Math.floor(t)); return mix(w[j], w[j + 1], t - j); }), L = [], R = [];
+  for (let i = 0; i < n; i++) { const a = line[Math.max(0, i - 1)], b = line[Math.min(n - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / l * W[i], ny = (b[0] - a[0]) / l * W[i]; L.push([line[i][0] + nx, line[i][1] + ny]); R.push([line[i][0] - nx, line[i][1] - ny]); }
+  const free = q => { for (let i = 0; i < n; i++) if (Math.hypot(line[i][0] - q[0], line[i][1] - q[1]) < 0.93 * W[i]) return false; return true; }, tidy = a => a.filter((q, i) => !i || i === n - 1 || free(q));
+  const cap = (c, from, r) => { const a = Math.atan2(from[1] - c[1], from[0] - c[0]); return Array.from({ length: 9 }, (_, i) => [c[0] + Math.cos(a - Math.PI * i / 8) * r, c[1] + Math.sin(a - Math.PI * i / 8) * r]); }; return [...tidy(L), ...cap(line[n - 1], L[n - 1], W[n - 1]), ...tidy(R).reverse(), ...cap(line[0], R[0], W[0])];
+}
+/** Points given around a centre, turned and scaled into place. */
+export const put = (pts, [cx, cy], rot = 0, k = 1) => { const c = Math.cos(rot) * k, s = Math.sin(rot) * k; return pts.map(([x, y]) => [cx + x * c - y * s, cy + x * s + y * c]); };
+export const star = (r, inner = 0.45, n = 5) => Array.from({ length: 2 * n }, (_, i) => { const a = i / n * Math.PI - Math.PI / 2, q = i % 2 ? r * inner : r; return [Math.cos(a) * q, Math.sin(a) * q]; });
+export const trace = (g, pts, closed = true) => { g.beginPath(); for (let i = 0; i < pts.length; i++) i ? g.lineTo(pts[i][0], pts[i][1]) : g.moveTo(pts[i][0], pts[i][1]); if (closed) g.closePath(); };
+
+/** The same line, evenly spaced and drawn by a slightly unsteady hand. */
+function hand(pts, amp, closed) { const out = [], q = closed ? [...pts, pts[0]] : pts, len = q.reduce((s, p, i) => i ? s + Math.hypot(p[0] - q[i - 1][0], p[1] - q[i - 1][1]) : 0, 0), step = Math.min(9, Math.max(2.5, len / 26)); amp = Math.min(amp, len / 90); let left = 0; for (let i = 1; i < q.length; i++) { const l = Math.hypot(q[i][0] - q[i - 1][0], q[i][1] - q[i - 1][1]); if (!l) continue; while (left < l) { out.push(lerp(q[i - 1], q[i], left / l)); left += step; } left -= l; } if (!closed) out.push(q.at(-1)); const f = [rnd(9), rnd(9), rnd(9), rnd(9)]; return out.map(([x, y], i) => [x + amp * (Math.sin(i * 0.31 + f[0]) * 0.6 + Math.sin(i * 0.83 + f[1]) * 0.4), y + amp * (Math.sin(i * 0.37 + f[2]) * 0.6 + Math.sin(i * 0.71 + f[3]) * 0.4)]); }
+export function ink(g, pts, w = 3.4, color = LINE, closed = false, amp = 1.6) { const h = hand(pts, amp, closed), n = h.length, f = rnd(9); g.strokeStyle = color; g.lineCap = g.lineJoin = 'round'; for (let i = 1; i < n + (closed ? 1 : 0); i++) { const t = i / n, end = closed ? 1 : Math.min(1, 0.45 + 5 * Math.min(t, 1 - t)); g.lineWidth = w * end * (0.85 + 0.3 * Math.sin(i * 0.17 + f)); g.beginPath(); g.moveTo(...h[i - 1]); g.lineTo(...h[i % n]); g.stroke(); } }
+/** Watercolour: uneven pigment, darker towards the lower right, a dark rim where it dried. */
+export function wash(g, pts, color, { alpha = 1, depth = 1, rim = 0.22 } = {}) {
+  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), w = x1 - x0, h = y1 - y0, m = Math.max(w, h); g.save(); g.globalAlpha = alpha; trace(g, pts); g.clip(); g.fillStyle = color; g.fillRect(x0 - 5, y0 - 5, w + 10, h + 10);
+  const l = g.createLinearGradient(x0, y0, x0 + w * 0.8, y1); l.addColorStop(0, '#fff8e030'); l.addColorStop(0.45, '#fff0'); l.addColorStop(1, `rgba(70,20,60,${0.24 * depth})`); g.fillStyle = l; g.fillRect(x0 - 5, y0 - 5, w + 10, h + 10);
+  for (let i = 0; i < 9 + m / 60; i++) { const x = rnd(x1, x0), y = rnd(y1, y0), r = rnd(m * 0.35, m * 0.08), q = g.createRadialGradient(x, y, r * 0.2, x, y, r), k = rnd() < 0.55; q.addColorStop(0, k ? `rgba(60,25,70,${0.1 * depth})` : `rgba(255,250,225,${0.14 * depth})`); q.addColorStop(1, k ? 'rgba(60,25,70,0)' : 'rgba(255,250,225,0)'); g.fillStyle = q; g.fillRect(x - r, y - r, 2 * r, 2 * r); }
+  if (rim) { g.strokeStyle = '#4a1f2a'; g.globalAlpha = alpha * rim; g.lineWidth = 9; trace(g, pts); g.stroke(); g.lineWidth = 4; g.stroke(); } g.restore();
+}
+/** A painted and inked shape; the paint never quite meets the line. */
+export const paint = (g, pts, color, w = 3.4, o) => { wash(g, pts.map(([x, y]) => [x - 1.5, y + 1.5]), color, o); if (w) ink(g, pts, w, LINE, true); };
+let noise; /** Paper grain over whatever is painted already. */
+export function grain(g, k = 0.2) { if (!noise) { noise = canvas(256, 256); const q = noise.getContext('2d'), d = q.createImageData(256, 256); for (let i = 0; i < 65536; i++) { const v = 128 + rnd(60, -60); d.data.set([v, v, v, 255], i * 4); } q.putImageData(d, 0, 0); } g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'soft-light'; g.globalAlpha = k; const c = canvas(g.canvas.width, g.canvas.height), q = c.getContext('2d'); q.drawImage(g.canvas, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = q.createPattern(noise, 'repeat'); q.fillRect(0, 0, c.width, c.height); g.drawImage(c, 0, 0); g.restore(); }
+export const Q = 2;      // pixels per picture unit in everything painted ahead; the picture is 1000 units high
+/** Paints once, stamps often: draw(g) works around (0, 0) inside the box [x0, y0, x1, y1]. Returns stamp(g, x, y, turn, sx, sy). */
+export function sprite([x0, y0, x1, y1], draw) { const c = canvas((x1 - x0) * Q, (y1 - y0) * Q), q = c.getContext('2d'); q.scale(Q, Q); q.translate(-x0, -y0); draw(q); grain(q); const stamp = (g, x = 0, y = 0, turn = 0, sx = 1, sy = sx) => { g.save(); g.translate(x, y); if (turn) g.rotate(turn); g.scale(sx, sy); g.drawImage(c, x0, y0, x1 - x0, y1 - y0); g.restore(); }; stamp.canvas = c; return stamp; }
