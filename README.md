@@ -36,15 +36,3 @@ The harder you punch and the higher you jump, the more you score. Just don't hit
 3. Hit the mole to start!
 
 Your camera picture never leaves your computer.
-
-## For developers
-
-Plain JavaScript, and not a single picture or sound file: code draws and plays everything. [RTMPose](https://github.com/open-mmlab/mmpose/tree/main/projects/rtmpose) finds your body on ordinary processor cores, no graphics card needed.
-
-```sh
-web/build.sh            # builds the game into dist/web (on a Mac, with uv)
-python3 web/serve.py    # shows it on http://localhost:8806
-node web/play.mjs       # lets a simulated player test it (with Chrome)
-```
-
-The game is free software under the [GPL](LICENSE), version 3 or later. It contains RTMPose ([Apache 2.0](web/licenses/RTMPose.txt)), ONNX Runtime ([MIT](web/licenses/onnxruntime.txt)) and two [open fonts](FONTS-LICENSE.txt). The older tracker in [`body-tracker/`](body-tracker) needs models that are for [non-commercial use only](body-tracker/models/LICENSE); a [special permission](LICENSE-EXCEPTION.txt) lets you combine them with this code.
