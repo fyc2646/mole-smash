@@ -9,7 +9,7 @@
 Mole Smash turns three minutes of exercise into a game.<br>
 Punch, duck and jump in front of your laptop's camera, and a boxing cat copies every move.
 
-[Who you will meet](#who-you-will-meet) &nbsp;·&nbsp; [How it works](#how-it-works) &nbsp;·&nbsp; [Build it](#build-it-yourself)
+[**Play in your browser**](https://gween1435.itch.io/mole-smash) &nbsp;·&nbsp; [Who you will meet](#who-you-will-meet) &nbsp;·&nbsp; [How it works](#how-it-works) &nbsp;·&nbsp; [Build it](#build-it-yourself)
 
 <img src="docs/play.gif" width="720" alt="A person in a living room plays in front of a laptop: they jump, slam both fists down, duck and punch, and the cat on the screen does the same">
 
@@ -31,15 +31,13 @@ A workout is easy to put off. A quick game is not. Mole Smash is for the moment 
 
 ## Play
 
-1. Open the game in Chrome or Edge, pick a game and allow the camera. There is nothing to install.
+1. Open [the game](https://gween1435.itch.io/mole-smash) in Chrome or Edge, pick a game and allow the camera. There is nothing to install.
 2. Clear an arm's length on every side and mind the ceiling. The game shows you where to stand and how to tilt the camera, usually about two metres away.
 3. When it sees you well, hit the mole to start.
 
 <img src="docs/setup.jpg" width="720" alt="The set-up step: the camera picture with an outline of a cat to stand in, and the words: Open your arms wide">
 
 You need a laptop or computer with a camera. No graphics card needed. The first start loads up to 35 MB, later ones are quick.
-
-The game is not online yet, but you can [build it](#build-it-yourself) in a minute.
 
 ## Who you will meet
 
