@@ -83,7 +83,7 @@ player.onReading = () => {
   if (game && ['work', 'king'].includes(mode)) diary.push({ t: r3(now), c: r3(player.readAt % 1e5), s: player.strikers.map(s => [...(s.p ?? [0, 0, 0]), s.sigma].map(r3)), g: player.strikers.slice(0, 2).map(s => s.glove?.map(r3)), a: player.strikers.map(s => s.arm?.map(r3)), m: up.map(m => [m.id, m.x, m.y, m.kind, r3(m.age), r3(m.stay)]), eye: r3(eyeZ), up: [r3(player.moves.rise), +player.air, r3(player.moves.low)] });
   if (!game || !['ready', 'work', 'king'].includes(mode)) return;
   if (threat?.kind === 'hammer') threat.low = Math.max(threat.low, threat.t > WARN + SWOOP / 2 - 0.12 ? player.moves.low : 0);
-  if (player.moves.flying && !wasUp) sound?.hop(); if (wasUp && !player.moves.flying) landed(player.moves.leap); wasUp = player.moves.flying;
+  if (wasUp && !player.moves.flying) landed(player.moves.leap); wasUp = player.moves.flying;
   if (player.slam && game.charge >= 1 && mode !== 'ready') smash(player.slam);
   for (const s of player.strikers) {
     let best = null, bunny = null; for (const m of up) { if (m.state !== 'up' || now < m.spared) continue; const at = { x: m.x, y: m.y, z: OUT_Z, kind: m.kind }; if (m.kind === 'bunny') { if (contact(s, at, eyeZ, { reach: [0.2, 0.25] })) bunny = m; continue; }
@@ -94,13 +94,13 @@ player.onReading = () => {
 /** The flying mole hovers just out of reach: get under him and jump, and your head knocks him away. Hands do not count, because up there the camera cannot see them.
  *  What it is worth is known when you land: the height counts. */
 function headbutt() {
-  const m = flyer(); if (!m || m.age < 0.4 || now < m.spared || !player.air || player.moves.rise < 0.085 && player.away < 0.12) return;
+  const m = flyer(); if (!m || m.age < 0.4 || now < m.spared || player.leap.y < 0.4) return;      // his head is up there now
   if (Math.abs(player.x - m.x) > 0.42) { m.spared = now + 0.8; return pop([m.x, m.y - 0.5, OUT_Z + 0.2], 'Get under him!', '', 'weak'); }
   launch(m, [rand(3, -3), 4, 0], 1); sayUntil = Math.min(sayUntil, now + 0.1); stage.burst([m.x, m.y, OUT_Z + 0.2], 1.1, 0xff7ab8); stage.strike(1); sound?.whack(1); shake = Math.min(1, shake + 0.4); slow = 0.12; game.hits++; game.streak++; game.longest = Math.max(game.longest, game.streak); game.caught = { at: now, x: m.x, y: m.y }; fill(0.15); diary.push({ t: r3(now), flyer: m.id });
 }
 /** height: of the jump that just ended, in stage metres; 0 when it was not one after all. */
 function landed(height) {
-  if (!height) return; const cm = Math.round(100 * height / player.scale), k = Math.min(1, cm / 45); landedAt = now; stage.land(player.x, k); sound?.thud(k); shake = Math.min(1, shake + 0.15 + 0.3 * k); diary.push({ t: r3(now), jump: cm }); if (['work', 'king'].includes(mode)) game.highest = Math.max(game.highest, cm); if (game.caught) award(cm);
+  if (!height) return; const cm = Math.round(100 * height / player.scale); landedAt = now; diary.push({ t: r3(now), jump: cm }); if (['work', 'king'].includes(mode)) game.highest = Math.max(game.highest, cm); if (game.caught) award(cm);
 }
 function award(cm) { const c = game.caught, points = Math.round(1.5 * cm * cm) * multiplier(); game.caught = null; game.score += points; sound?.double(); pop([c.x, c.y - 0.1, OUT_Z + 0.2], `${cm} CM!`, `+${points.toLocaleString('en-US')}`, 'big'); }
 function ouch(m) { m.spared = Infinity; m.stay = m.age; m.hurt = 0.8; game.bunnies++; game.streak = 0; game.charge = Math.max(0, game.charge - 0.25); game.score = Math.max(0, game.score - 500); sound?.sad(); shake = Math.min(1, shake + 0.4); pop([m.x, m.y, OUT_Z + 0.2], 'OH NO!', 'Not the bunny  −500', 'bad'); diary.push({ t: r3(now), bunny: m.id }); }
@@ -156,8 +156,8 @@ function moveBarrels(h, dt, pulse) {
   if (!h.blown && h.t > WARN - 0.75) { h.blown = true; sound?.rumble(1.9 + (h.barrels.length - 1) * BETWEEN); }
   h.barrels.forEach((b, i) => {
     if (b.vy !== undefined) { b.vy -= 9 * dt; b.y += b.vy * dt; b.x -= h.side * 1.2 * dt; b.turn += h.side * 9 * dt; return; }      // he ran into it: it bounces off
-    b.x = h.side * ROLL * (b.due - h.t); b.turn = -b.x / 0.24; const left = h.side * (b.x - player.x) / ROLL; if (b.judged) return;      // left: seconds until it reaches him
-    if (left < 0.6 && !b.called) { b.called = true; say('JUMP!', '', 0.5); } if (left < 0.24 && player.air) b.high = true;
+    b.x = h.side * ROLL * (b.due - h.t); b.turn = -b.x / 0.23; const left = h.side * (b.x - player.x) / ROLL; if (b.judged) return;      // left: seconds until it reaches him
+    if (left < 0.75 && !b.called) { b.called = true; say('JUMP!', '', 0.5); } if (left < 0.24 && (player.air || player.leap.y > 0.3)) b.high = true;      // whoever sees the cat up there is right
     if (left < -0.16) { b.judged = true; const last = i === h.barrels.length - 1, all = h.barrels.every(b => b.high); if (b.high) dodged(last && all && i ? 'ALL CLEAR!' : 'JUMPED!', 300 * (i + 1), 2); else { b.vy = 3.6; bonked('CRASH!', now - landedAt < 0.8 ? 'A little later' : 'Jump when it gets close', 0.15, 0.4); } if (last) { h.judged = true; if (all) reel(); } }
   });
   stage.barrels(h.barrels.filter(b => Math.abs(b.x) < 4.5 && b.y > -1)); stage.line(h.judged ? 0 : pulse, true); if (h.t > h.barrels.at(-1).due + 1.5) threat = null;
@@ -216,7 +216,10 @@ function rules(dt) {
 let eyeZ = 4.15, shown = 0, last = performance.now();
 function frame(stamp) {
   const real = clamp((stamp - last) / 1000, 0.001, 0.05); last = stamp; slow = Math.max(0, slow - real); const dt = slow > 0 ? real * 0.22 : real; now += real;
-  rules(real); if (game && mode === 'work') headbutt(); moveMoles(dt); moveThreat(dt); const title = mode === 'title', o = title ? null : player.pose(stamp, threat?.kind === 'hammer'); hero.show(title || !!o);
+  rules(real); if (game && mode === 'work') headbutt(); moveMoles(dt); moveThreat(dt); const title = mode === 'title', rolls = threat?.kind === 'barrel' ? threat.barrels.map(b => ({ b, left: threat.side * (b.x - player.x) / ROLL })) : [], o = title ? null : player.pose(stamp, threat?.kind === 'hammer' ? 'hammer' : rolls.length || flyer() ? 'jump' : '', rolls.some(({ b, left }) => !b.judged && left < 0.4), rolls.some(({ b, left }) => b.high && left > -0.05));
+  if (o && player.leap.start) { sound?.hop(); stage.land(player.x, 0); }
+  if (o && player.leap.touch) { const k = Math.min(1, player.moves.peak / player.scale / 0.45); stage.land(player.x, k); sound?.thud(k); shake = Math.min(1, shake + 0.15 + 0.3 * k); }
+  hero.show(title || !!o);
   if (o) hero.update(o); else if (title) hero.greet(now); hero.glow(game?.charge >= 1 && !title && mode !== 'end' ? (player.moves.raised ? 1.6 : 0.45 + 0.3 * Math.sin(now * 9)) : 0); stage.rope(pair && alive(pair.a) && alive(pair.b) ? pair.a : null, pair?.b, now);
   stage.fever = game && mode === 'work' ? multiplier() - 1 : 0; stage.light(moles, dt); stage.update(dt, now);
   shake *= Math.exp(-real * 7); eyeZ += ((mode === 'king' ? 4.6 : 4.15) - eyeZ) * Math.min(1, real * 3);

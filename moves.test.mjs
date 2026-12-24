@@ -1,5 +1,5 @@
 // node moves.test.mjs
-import assert from 'node:assert'; import { Moves, DUCK, crouch } from './moves.js';
+import assert from 'node:assert'; import { Moves, Leap, DUCK, crouch, aloft } from './moves.js';
 /** path: [seconds, nose, left, right] corner points, played at 30 readings a second. Returns the slams and the deepest duck. */
 function play(path) { const m = new Moves(), slams = []; let low = 0; for (let i = 1; i < path.length; i++) for (let t = path[i - 1][0]; t < path[i][0]; t += 1 / 30) { const k = (t - path[i - 1][0]) / (path[i][0] - path[i - 1][0]), [n, l, r] = [1, 2, 3].map(j => path[i - 1][j] + (path[i][j] - path[i - 1][j]) * k), s = m.read(t, n, l, r); low = Math.max(low, m.low); if (s) slams.push(s); } return { slams, low }; }
 const stand = [0, 1.6, 1.4, 1.4];
@@ -16,4 +16,9 @@ for (const fps of [30, 15]) for (const h of [0.15, 0.25, 0.4]) { const { leaps, 
 const s01 = x => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); }; assert.equal(jumps(t => 0.08 * (s01((t - 3) / 0.2) - s01((t - 4) / 0.2))).leaps.length, 0, 'tiptoes are not a jump');
 assert.equal(jumps(t => -0.4 * (s01((t - 2) / 0.25) - s01((t - 3) / 0.25)) + 0.04 * (s01((t - 3.1) / 0.1) - s01((t - 3.3) / 0.2))).leaps.length, 0, 'getting up fast from a squat is not a jump');
 assert.equal(jumps(t => -0.05 + 0.05 * Math.sin(t * 9)).leaps.length, 0, 'nor is bobbing');
+/** The cat's jump, drawn 60 times a second, for one of yours of h metres that starts at 0.3 s. */
+function leap(h, { hold = () => false, fps = 60 } = {}) { const l = new Leap(), up = 2 * Math.sqrt(2 * h / 9.81), ys = []; let lands = 0; for (let t = 0; t < 2; t += 1 / fps) { const u = t - 0.3; l.step(1 / fps, u > 0 && u < up, Math.max(0, Math.min(h, Math.sqrt(2 * 9.81 * h) * u - 4.905 * u * u)), hold(u)); ys.push([u, l.y]); lands += l.touch; } return { ys, lands, top: Math.max(...ys.map(y => y[1])), end: l }; }
+for (const fps of [60, 30]) for (const h of [0.1, 0.2, 0.45]) { const { ys, lands, top, end } = leap(h, { fps }); assert.equal(lands, 1, 'one jump, one landing'); assert(top > 0.6 && top < 1, `clears a barrel: ${top}`); assert(end.y === 0 && ys.every(([u, y]) => y >= 0 && (u > 0 || y === 0)) && ys.find(([u, y]) => u > 0.2 && y === 0)[0] < 0.55, 'and is down again soon'); for (let i = 1; i < ys.length; i++) assert(Math.abs(ys[i][1] - ys[i - 1][1]) < 12 / fps, 'without a leap in the leap'); }
+assert(leap(0.45).top > leap(0.15).top + 0.15, 'higher for a higher jump'); assert(leap(0.2, { hold: u => u < 0.6 }).ys.filter(([u]) => u > 0.12 && u < 0.6).every(([, y]) => y > 0.54), 'he stays up while a barrel is underneath');
+{ const o = Float64Array.from({ length: 210 }, (_, i) => i % 3 === 1 ? 1 : i % 3 === 0 ? (i / 3) % 2 - 0.5 : 0), a = aloft(o, 0.5, 1); assert(Math.abs(a[1] - 1.5) < 1e-9 && a[40] > 1.7, 'the feet are pulled up'); }
 console.log('ok');

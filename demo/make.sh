@@ -1,7 +1,9 @@
 #!/bin/bash
 # Redo docs/play.gif: record a game with the simulated player, rebuild the player's body, render the room (about 8 minutes).
+# make.sh record: only the recording; make.sh render: only the pictures, from the last recording.
 # Needs Blender, ffmpeg and a python3 with numpy, scipy and Pillow. Works in demo/work, which can be deleted afterwards.
 set -e; cd "$(dirname "$0")"; G=$PWD/..; V=$G/body-tracker/.venv/bin/python; mkdir -p work/P.app/Contents/MacOS work/f work/bl; cp *.py gif.sh rec.swift work/; cd work; echo "${PY:=python3}" > py; export PY
+if [ "$1" != render ]; then
 python3 - "$G" <<'P'
 import sys
 s=open(sys.argv[1]+'/body-tracker/server.py').read()
@@ -15,6 +17,7 @@ cat > P.app/Contents/Info.plist <<'P'
 P
 codesign -s - -f P.app; $V recserver.py 8803 > server.log 2>&1 & SRV=$!; trap 'kill $SRV 2>/dev/null' EXIT; until curl -s -o /dev/null http://localhost:8803/mole-smash/; do sleep 0.5; done
 ./P.app/Contents/MacOS/p 'http://localhost:8803/mole-smash/?fake#mix' 24 "$(cat ../play.js)"
-[ "$1" = record ] && exit; $V body.py; $PY dress.py 4.5 15.3 20
+kill $SRV; [ "$1" = record ] && exit; fi
+$V body.py; $PY dress.py 4.5 15.3 20
 export BLENDER_USER_RESOURCES=$PWD/bl RT=0; B="/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P scene.py --"; $B all 960 48 0:108:1 > r1.log 2>&1 & A=$!; sleep 1; $B all 960 48 108:216:1 > r2.log 2>&1; wait $A
 $PY join.py all joined 960; ./gif.sh 720 224 "$G/docs/play.gif"

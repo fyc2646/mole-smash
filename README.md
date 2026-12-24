@@ -75,7 +75,7 @@ Three things turned out to be harder than they look:
 
 **Did that hit?** A single camera is bad at depth, so asking whether the glove touches the mole in 3D feels unfair. The game judges what *you* see: if your glove covers the mole on the screen, it counts, provided the arm was really thrown. Its speed is measured from the shoulder, so swaying and stepping do not score.
 
-**Is that a jump?** Standing up quickly looks much the same, and the 3D position wobbles by ten centimetres when a laptop looks up at you from close by. The place of your neck in the flat picture is steady to about one centimetre, so jumps are read from there. A 20 cm jump is reported as 17 to 19.
+**Is that a jump?** Standing up quickly looks much the same, and the 3D position wobbles by ten centimetres when a laptop looks up at you from close by. The place of your neck in the flat picture is steady to about one centimetre, so jumps are read from there. A 20 cm jump is reported as 17 to 19. The cat jumps more than three times as high as you do, so that he clears a barrel with room to spare. When one is close he takes off with your push, a moment before your feet leave the floor.
 
 **Where did the player go?** Close to a laptop, a good duck takes you right out of the picture. The game assumes that you went down, not away, and keeps the cat crouching until you come back.
 

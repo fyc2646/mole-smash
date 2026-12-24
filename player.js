@@ -2,11 +2,11 @@
 // Stage axes: x to the right, y up from the floor, z towards the viewer. You are seen from behind, facing the wall at -z, so your left is
 // the left of the screen.
 import { BodyFilter } from '../filter.js';
-import { Moves, crouch } from './moves.js';
+import { Moves, Leap, crouch, aloft } from './moves.js';
 
 const clock = () => (performance.timeOrigin + performance.now()) / 1000, LEAD = 0.042;        // draw this far ahead: camera and display delay
 const STRIKERS = [{ name: 'left hand', at: [53, 57], root: 5 }, { name: 'right hand', at: [32, 36], root: 6 }, { name: 'left foot', at: [15, 13], root: 9 }, { name: 'right foot', at: [18, 14], root: 10 }];
-const SIDE_GAIN = 1.5, HEIGHT = 1.75, HOP = 0.9;      // HOP: jumps are drawn this much higher than they are
+const SIDE_GAIN = 1.5, HEIGHT = 1.75;
 
 const mid = (a, b, k = 0.5) => a.map((v, i) => v + (b[i] - v) * k), sub = (a, b) => a.map((v, i) => v - b[i]), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], unit = a => { const l = Math.hypot(...a) || 1; return a.map(v => v / l); };
 /** Turns a vector the way that brings `up` upright: the shortest turn from it to (0, 1, 0). */
@@ -15,13 +15,16 @@ const upright = (up, [x, y, z]) => { const a = -up[2], b = up[0], k = 1 / (1 + u
 export class Player {
   constructor() {
     this.filter = new BodyFilter(); this.up = [0, 1, 0]; this.ground = null; this.middle = null; this.scale = 1; this.seenAt = -1e9; this.readings = 0;
-    this.joints = null; this.strikers = STRIKERS.map(s => ({ ...s, p: null, was: null, v: [0, 0, 0], speed: 0, path: [] })); this.onReading = null; this.last = null; this.moves = new Moves(); this.slam = 0; this.kept = null; this.shown = null; this.sink = this.hop = 0; this.ease = 0;
+    this.joints = null; this.strikers = STRIKERS.map(s => ({ ...s, p: null, was: null, v: [0, 0, 0], speed: 0, path: [] })); this.onReading = null; this.last = null; this.moves = new Moves(); this.slam = 0; this.kept = null; this.shown = null; this.sink = this.pin = 0; this.leap = new Leap(); this.ease = 0;
   }
   /** Seconds since the camera last saw the player's face; somebody who squats close to a laptop drops below its picture. */
   get away() { return clock() - this.seenAt; }
   get here() { return this.away < 0.5; }
   /** Off the floor, or last seen shooting up out of the picture. */
   get air() { const m = this.moves; return this.away < 1 && (m.flying || this.away > 0.12 && m.t - m.quickAt < 0.1); }
+
+  /** Pushing off the floor: on the way up fast, but maybe not off it yet. */
+  get push() { const m = this.moves; return this.away < 0.3 && m.t - m.quickAt < 0.05 && m.rise > -0.25; }
 
   /** onWait is called while the tracker is still warming up (the Mac app starts it in the background). */
   async start(video, onWait) {
@@ -72,13 +75,16 @@ export class Player {
     for (let j = 0; j < 210; j += 3) { const v = upright(up, [o[j], -o[j + 1], -o[j + 2]]); out[j] = shift - (v[0] - hip[0]) * s; out[j + 1] = (v[1] - g) * s; out[j + 2] = (hip[2] - v[2]) * s; }
     return out;
   }
-  /** The body for a picture drawn at `stamp` (animation frame time). ducking: a hammer is coming, so a dip is drawn deeper than it is.
+  /** The body for a picture drawn at `stamp` (animation frame time). dip: 'hammer' or 'jump' when one is coming, so bent knees are drawn deeper than they are; near: a barrel is so close that he starts with your push, not when you are off the floor; under: one is still rolling underneath.
    *  When the camera loses the player he stays on the stage, crouching if they went down, and eases back when they return. */
-  pose(stamp, ducking = false) {
+  pose(stamp, dip = '', near = false, under = false) {
+    const ducking = dip === 'hammer';
     const dt = Math.min(0.05, Math.max(0, (stamp - (this.drawnAt ?? stamp)) / 1000)); this.drawnAt = stamp; if (!this.last || this.away > 6) { this.shown = this.kept = null; return this.joints = null; }
     const live = this.away < 0.14 || !this.kept, low = this.moves.low, base = live ? this.toStage(this.filter.at(Math.min((performance.timeOrigin + stamp) / 1000 + LEAD, this.last.t / 1000 + 0.15))) : this.kept; if (live && low < 0.08 && !this.air) this.kept = base;
-    const deep = live ? (ducking ? Math.max(0, Math.min(0.34, low * 1.4, 0.6 - low)) : 0) : ducking || low > 0.1 && this.away < 2.5 ? 0.5 : 0; this.sink += (deep - this.sink) * (1 - Math.exp(-dt / 0.07));
-    this.hop += ((live ? HOP * Math.max(0, this.moves.rise - 0.05) : 0) - this.hop) * (1 - Math.exp(-dt / 0.04)); const out = crouch(base, this.sink); for (let j = 1; j < 210; j += 3) out[j] += this.hop;
+    const deep = live ? (ducking ? Math.max(0, Math.min(0.34, low * 1.4, 0.6 - low)) : dip && !this.air ? Math.max(0, Math.min(0.2, low * 0.9)) : 0) : ducking || low > 0.1 && this.away < 2.5 ? 0.5 : 0; this.sink += (deep - this.sink) * (1 - Math.exp(-dt / 0.07));
+    // off the floor the leap alone says how high the feet are: your own height, which reaches the screen late and shaky, is taken out
+    const leap = this.leap, feet = Math.max(0, Math.min(base[40], base[43]) - 0.1); leap.step(dt, this.air || near && this.push, this.moves.flying ? this.moves.peak : 0, under); this.pin += ((leap.u >= 0 || this.air ? 1 : 0) - this.pin) * (1 - Math.exp(-dt / 0.07));
+    const out = aloft(crouch(base, Math.max(this.sink, leap.squash)), leap.y - feet * this.pin, leap.tuck, 0.09 * Math.abs(leap.pace));
     if (this.shown && live !== this.wasLive) { this.jump = this.shown.map((v, i) => v - out[i]); this.ease = 1; } this.wasLive = live;
     this.ease *= Math.exp(-dt / 0.12); if (this.ease > 0.005) for (let i = 0; i < 210; i++) out[i] += this.jump[i] * this.ease; return this.joints = this.shown = out;
   }

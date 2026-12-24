@@ -48,6 +48,7 @@ a.drive = time => {
     return { move: 'fidget', u: 0, la: l, ra: r, ll, rl: ll.map(flip), x: 0.2 * w(0.45) + 0.06 * w(0.9), z: 0, twist: 0.25 * w(0.5), lean: 0.06 * w(0.45), bow: 0.3 * d, look: 0 };
   }
   const slowK = 1 - Math.exp(-dt * 9), armK = 1 - Math.exp(-dt * (plan && time >= plan.go || slam ? 21 : 13) * (plan?.e ?? effort)); now.x += (goal.x - now.x) * slowK; now.squat += (goal.squat - now.squat) * (aloft ? 1 - Math.exp(-dt * 25) : slowK * 1.15); now.twist += (goal.twist - now.twist) * slowK;
+  const push = 0.13; if (sinceUp > -push && sinceUp <= 0) now.squat = Math.min(now.squat, 0.75 * (1 - ((sinceUp + push) / push) ** 2));      // the legs straighten faster and faster until they leave the floor
   now.arms = now.arms.map((arm, i) => arm.map((d, j) => d.map((v, c) => v + (goal.arms[i][j][c] - v) * armK)));
   const d = Math.min(1.5, now.squat), b = 0.95 * d, ll = [[0.3 * d + 0.12, -Math.cos(b), Math.sin(b)], [0.05, -Math.cos(b * 0.75), -Math.sin(b * 0.75)]];
   return { move: ms.mode, u: 0, la: now.arms[0], ra: now.arms[1], ll, rl: ll.map(flip), x: now.x, z: 0, twist: now.twist, lean: 0, bow: 0.3 * d, look: 0, rise: ms.rose = aloft ? 9.81 * sinceUp * (2 * UP - sinceUp) / 2 : 0 };

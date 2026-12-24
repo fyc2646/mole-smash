@@ -5,6 +5,27 @@ export function crouch(o, d) {
   const hips = (o[28] + o[31]) / 2, k = Math.max(0, Math.min(d, hips - 0.42)), out = Float64Array.from(o);
   for (let j = 0; j < 70; j++) { if (j >= 13 && j <= 20) continue; const knee = j === 11 || j === 12; out[3 * j + 1] -= knee ? k * 0.4 : k; if (knee) out[3 * j + 2] -= k * 0.5; } return out;
 }
+/** The same pose y metres off the floor. tuck 0..1: knees out and heels up; stretch: how much head and trunk run ahead of the legs. */
+export function aloft(o, y, tuck, stretch = 0) {
+  const out = Float64Array.from(o), middle = (o[27] + o[30]) / 2;
+  for (let j = 0; j < 70; j++) { const knee = j === 11 || j === 12, foot = j >= 13 && j <= 20, side = Math.sign(o[3 * j] - middle); out[3 * j + 1] += y + (knee ? 0.12 * tuck : foot ? 0.26 * tuck : stretch); if (knee) { out[3 * j] += side * 0.1 * tuck; out[3 * j + 2] -= 0.18 * tuck; } } return out;
+}
+const RISE = 0.18, FALL = 0.27, LAND = 0.3;      // seconds up, seconds down, seconds to recover from landing
+/** The jump of the cat. Yours starts it, and the higher you jump the higher he does, but he always goes well over a barrel (0.46 m). */
+export class Leap {
+  constructor() { this.y = this.pace = 0; this.top = 1; this.u = -1; this.was = false; this.since = 9; this.start = this.touch = false; }
+  /** air: you are off the floor; peak: how high you got so far; hold: something is still rolling underneath him. Sets y, pace (1 at take-off, -1 on landing), and for one step start and touch, when he leaves the floor and lands. */
+  step(dt, air, peak = 0, hold = false) {
+    const goal = Math.min(0.95, 0.55 + 0.8 * peak); this.touch = false; this.since += dt; this.start = air && !this.was && (this.u < 0 || this.u > RISE + 0.12);
+    if (this.start) { this.top = goal; this.u = RISE * (1 - Math.sqrt(1 - Math.min(1, this.y / goal))); }
+    this.was = air; if (this.u < 0) return; if (this.u < RISE + 0.05) this.top += Math.max(0, goal - this.top) * (1 - Math.exp(-dt / 0.04));
+    this.u += dt; if (hold && this.u > RISE + 0.05) this.u = Math.max(RISE + 0.05, this.u - dt); const w = this.u - RISE, k = w / (w < 0 ? RISE : FALL); this.y = this.top * (1 - k * k); this.pace = -k;
+    if (k >= 1) { this.u = -1; this.y = this.pace = 0; this.since = 0; this.touch = true; }
+  }
+  get tuck() { const k = Math.min(1, this.y / 0.5); return k * k * (3 - 2 * k); }
+  /** Metres he sinks into his knees after landing. */
+  get squash() { return this.since < LAND ? 0.24 * Math.sin(Math.PI * (this.since / LAND) ** 0.6) : 0; }
+}
 // A jump lifts the body this far above standing, and quicker than going on tiptoe does. Metres, metres a second
 const LIFT = 0.075, TAKEOFF = 1;
 export class Moves {
