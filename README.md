@@ -4,10 +4,10 @@
 
 # Mole Smash
 
-**You are the cat. Your webcam is the controller.**
+**Get moving. Have fun.**
 
-A three-minute boxing workout for the Mac, disguised as a fairground game.<br>
-Nothing to hold, nothing to wear. Stand up and throw a punch.
+Mole Smash turns three minutes of exercise into a game.<br>
+Punch, duck and jump in front of your Mac's camera, and a boxing cat copies every move.
 
 [**Download for Mac**](../../releases/latest) &nbsp;·&nbsp; [Who you will meet](#who-you-will-meet) &nbsp;·&nbsp; [How it works](#how-it-works) &nbsp;·&nbsp; [Build it](#build-it-yourself)
 
@@ -17,13 +17,16 @@ Nothing to hold, nothing to wear. Stand up and throw a punch.
 
 </div>
 
-## The idea
+## Why play
 
-Three bursts of 45 seconds, 15 seconds of rest in between, then the Mole King. Speed is everything: points grow with the **square** of how fast your fist moves, and with the square of how high you jump. Half-hearted taps are worth almost nothing. By the third burst you will know what your shoulders are made of.
+A workout is easy to put off. A quick game is not. Mole Smash is for the moment when you have been sitting too long: stand up, play a round, and go back to your day with your heart beating a little faster.
 
-- **Your whole body plays.** Punch, duck, jump, and slam both fists down when the meter is full.
-- **It is fast.** Your body is read 28 times a second, within about 35 milliseconds of each camera picture arriving.
-- **It is private.** Everything runs on your Mac, even without internet. No video is stored or sent anywhere.
+- **It is short.** Three bursts of 45 seconds with a breather in between, then a final fight against the Mole King. It fits into any break.
+- **Your whole body plays.** You punch, duck, jump and slam both fists down, and you are too busy chasing moles to count repetitions.
+- **Effort pays off.** Faster punches and higher jumps score more, so there is always a reason to give it a little extra.
+- **It is easy to start.** Bending your knees counts as a duck, and a small hop clears a barrel. Each time you beat the king, the next game gets a bit quicker.
+- **You see yourself improve.** The game remembers your best scores, your fastest punch and your highest jump, and tells you when you beat them.
+- **It stays private.** Everything runs on your Mac, even without internet. No video is stored or sent anywhere.
 
 ## Play
 
@@ -58,7 +61,7 @@ You need a Mac with an Apple chip, macOS 14 or later, and a camera. The first st
 
 ## How it works
 
-An ordinary webcam sees a flat, blurry picture that is already old when it arrives. This is what happens between your fist and the mole:
+An ordinary webcam sees a flat, blurry picture that is already old when it arrives. This is what happens between your fist and the mole, 28 times a second, in about 35 milliseconds:
 
 | Step | What happens | Where |
 |---|---|---|
@@ -108,7 +111,7 @@ body-tracker/.venv/bin/python body-tracker/server.py
 
 - Only tried on one Mac so far, a MacBook Air with an M4 chip and macOS 27.
 - One player at a time.
-- Three minutes of this is real exercise. Wear shoes with grip.
+- This is real exercise. Warm up a little, wear shoes with grip, and stop if something hurts.
 
 ## Licences
 
