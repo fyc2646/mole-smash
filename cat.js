@@ -25,7 +25,7 @@ export function buildCat() {
   const band = (g, line, t, w, h, color) => { const i = clamp(Math.round(t * (line.length - 1)), 1, line.length - 2), a = Math.atan2(line[i + 1][1] - line[i - 1][1], line[i + 1][0] - line[i - 1][0]); g.fillStyle = color; trace(g, put([[-h, -w], [3 - h * 0.5, -w * 0.5], [4 - h * 0.3, 0], [3 - h * 0.5, w * 0.5], [-h, w], [h, w], [3 + h * 0.5, w * 0.5], [4 + h * 0.3, 0], [3 + h * 0.5, -w * 0.5], [h, -w]], line[i], a)); g.fill(); };
   const straight = (a, b) => [0, 0.25, 0.5, 0.75, 1].map(t => lerp(a, b, t));
 
-  return () => { const state = { vx: 0, vy: 0, x: null, y: 0, angle: [0, 0], front: [false, false], trail: [[], []], hit: [null, null] }; return {
+  return () => { const state = { vx: 0, vy: 0, x: null, y: 0, angle: [0, 0], trail: [[], []], hit: [null, null] }; return {
     /** Where the middle of each glove is on the stage, for judging hits. */
     fist(i) { return state.hit[i]; },
     /** o: 70 joints on the stage; t, dt: seconds; glow 0..1.6: the gloves; front: he faces you. */
@@ -33,16 +33,16 @@ export function buildCat() {
       const neck = V(o, 69), H = [V(o, 9), V(o, 10)], down = add(mid(H[0], H[1]), neck, -1), hip = H.map(h => { const q = add(h, down, HIPS_DOWN); q[1] = Math.max(q[1], 0.24); return q; }), knee = [11, 12].map((j, i) => { const q = add(V(o, j), down, HIPS_DOWN * KNEES_DOWN); q[1] = Math.max(q[1], 0.15); return q; }), P = p => map(p), size = map(neck)[2];
       const N = P(neck), hips = hip.map(P), hc = lerp(hips[0], hips[1], 0.5), sh = [5, 6].map(j => P(V(o, j))), side = front ? -1 : 1, lean = Math.atan2(N[0] - hc[0], hc[1] - N[1]), tilt = Math.atan2((hips[1][1] - hips[0][1]) * side, Math.abs(hips[1][0] - hips[0][0]) + 30);
       state.x ??= hc[0]; state.vx += ((hc[0] - state.x) / Math.max(dt, 0.004) - state.vx) * Math.min(1, dt * 7); state.vy += ((hc[1] - (state.y || hc[1])) / Math.max(dt, 0.004) - state.vy) * Math.min(1, dt * 14); state.x = hc[0]; state.y = hc[1];
-      // arms: thrown at the wall they are behind him, pulled back they are in front
+      // arms: before anything else, so that his body covers where they begin. He boxes in front of his chest
       const arms = [[5, 7, 62, [53, 57]], [6, 8, 41, [32, 36]]].map(([s, e, w, k], i) => {
         const S3 = V(o, s), E3 = V(o, e), W3 = V(o, w), K3 = mid(V(o, k[0]), V(o, k[1])), S = P(S3), E = P(E3), W = P(W3), to = add(add(W3, E3, -1).map(v => v * 0.6), add(K3, W3, -1), 0.8), l = Math.hypot(...to) || 1, tip = add(W3, to, 0.1 / l), T = P(tip), dx = W[0] - E[0] + (T[0] - W[0]) * 2, dy = W[1] - E[1] + (T[1] - W[1]) * 2, far = Math.hypot(dx, dy), aim = Math.atan2(dx, -dy), turn = Math.atan2(Math.sin(aim - state.angle[i]), Math.cos(aim - state.angle[i]));
-        state.angle[i] += turn * clamp(far / 60, 0.05, 1) * Math.min(1, dt * 30); const z = W3[2] - (neck[2] + hip[0][2]) / 2; state.front[i] = front || (state.front[i] ? z > 0.02 : z > 0.1); state.hit[i] = tip; return { S: lerp(S, N, 0.14), E, W, at: T, k: T[2] / size, i };
+        state.angle[i] += turn * clamp(far / 60, 0.05, 1) * Math.min(1, dt * 30); state.hit[i] = tip; return { S: lerp(S, N, 0.14), E, W, at: T, k: T[2] / size, i };
       });
       const arm = ({ S, E, W, at, k, i }) => { const up = straight(S, E), low = straight(E, W), a = tube(up, [27, 24]), b = tube(low, [24, 21]), u = Math.atan2(E[1] - S[1], E[0] - S[0]) - Math.PI / 2; soft(g, [a, b], FURS, S, u, s => { const l = s === a ? up : low; band(g, l, 0.5, 30, 5, BROWN); if (s === b) band(g, l, 0.25, 30, 4.5, BROWN); }); if (glow) { const q = g.createRadialGradient(...at.slice(0, 2), 20, ...at.slice(0, 2), 105); q.addColorStop(0, `rgba(255,214,90,${Math.min(0.95, glow * 0.75)})`); q.addColorStop(1, 'rgba(255,170,40,0)'); g.fillStyle = q; g.fillRect(at[0] - 110, at[1] - 110, 220, 220); } glove[front ? 1 - i : i](g, at[0], at[1], state.angle[i], 1.06 * k); };
       // swoosh behind a fist that is fast for itself, not because he jumps
       arms.forEach(({ at, i }) => { const h = state.trail[i]; h.push([at[0] - N[0], at[1] - N[1]]); while (h.length > 7) h.shift(); const l = h.reduce((s, p, j) => j ? s + Math.hypot(p[0] - h[j - 1][0], p[1] - h[j - 1][1]) : 0, 0); if (!front && h.length === 7 && l > 130 && l < 900) { g.fillStyle = `rgba(255,250,232,${Math.min(0.6, (l - 130) / 400)})`; trace(g, tube(curve(h.map(p => [p[0] + N[0], p[1] + N[1]]), false, 4), [1, 14, 34])); g.fill(); } });
       const tail = () => { const base = [hc[0] + (front ? 20 : -6), hc[1] + 16], line = [base]; let a = Math.PI * (front ? 0.06 : 0.93); for (let j = 1; j <= 20; j++) { const u = j / 20; a += (front ? -1 : 1) * (0.1 + 0.045 * Math.sin(t * 1.7)) + 0.09 * Math.sin(t * 3.1 - u * 4) * u - clamp(state.vx / 900, -0.12, 0.12) + clamp(state.vy / 9000, -0.14, 0.05); line.push([line[j - 1][0] + Math.cos(a) * 10.5, line[j - 1][1] + Math.sin(a) * 10.5]); } soft(g, [tube(line, [10, 14, 15, 11])], FURS, base, 0, () => { for (const q of [0.3, 0.48, 0.66]) band(g, line, q, 20, 6, BROWN); g.fillStyle = BROWN; trace(g, tube(line.slice(16), [18, 18])); g.fill(); }); };
-      if (front) tail(); arms.filter(a => front || !state.front[a.i]).forEach(arm);
+      if (front) tail(); arms.forEach(arm);
       // legs, boots, shorts
       const legs = [0, 1].map(i => { const K = P(knee[i]), A3 = V(o, 13 + i), A = P([A3[0], Math.max(A3[1], 0.07), clamp(A3[2], -0.35, 0.2)]); A[1] -= 6; return { h: hips[i], K, A, shin: lerp(K, A, 0.7), d: (i ? 1 : -1) * side }; });
       soft(g, legs.flatMap(l => [tube(straight(l.h, l.K), [32, 29]), tube(straight(l.K, l.shin), [29, 24])]), FURS, hc, 0); for (const l of legs) band(g, straight(l.K, l.shin), 0.5, 22, 4.5, BROWN); for (const { K, A, d } of legs) boot[d < 0 ? 0 : 1](g, A[0], A[1] - 2, clamp(Math.atan2(K[0] - A[0], A[1] - K[1]) * 0.45, -0.6, 0.6));
@@ -56,7 +56,6 @@ export function buildCat() {
       // head: big, sitting low on the shoulders, turning a little with yours
       const ears = [P(V(o, 3)), P(V(o, 4))], roll = Math.atan2((ears[1][1] - ears[0][1]) * side, (ears[1][0] - ears[0][0]) * side || 1), E = lerp(ears[0], ears[1], 0.5), BIG = 1.24, hx = mix(N[0], E[0], 1.25), hy = E[1] - 4, nod = clamp(roll, -0.6, 0.6); (front ? face : back)(g, hx, hy, nod, BIG);
       if (front) { const blink = Math.sin(t * 1.3) > 0.985 || Math.sin(t * 0.71 + 2) > 0.99; for (const s of [-1, 1]) { const [x, y] = put([[s * 34, -8]], [hx, hy], nod, BIG)[0]; if (blink) { ink(g, curve([[x - 11, y], [x, y + 5], [x + 11, y]]), 3.6, LINE, false, 0); continue; } g.fillStyle = '#2e1d1c'; g.beginPath(); g.ellipse(x, y, 13, 18, nod, 0, TAU); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(x - 4.5, y - 7, 5.4, 0, TAU); g.arc(x + 5, y + 6, 2.6, 0, TAU); g.fill(); } }
-      if (!front) arms.filter(a => state.front[a.i]).forEach(arm);
     },
     /** Joints of a relaxed cat who bounces and waves, facing you. */
     greet(t) {

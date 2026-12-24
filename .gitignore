@@ -7,3 +7,6 @@ body-tracker/models/*.part
 body-tracker/models/cache/
 body-tracker/motion.json
 demo/work/
+web/models/
+web/ort/
+recordings/

@@ -23,7 +23,10 @@
   #say { position: fixed; left: 0; right: 0; top: 7vh; text-align: center; pointer-events: none; opacity: 0; } #say b { display: block; font-size: clamp(46px, 7.4vw, 128px); } #say i { font-size: clamp(26px, 3.3vw, 54px); }
   .pop { position: absolute; translate: -50% -50%; text-align: center; white-space: nowrap; font-size: clamp(24px, 2.9vw, 50px); animation: pop .75s ease-out forwards; } .pop small { display: block; font-size: .6em; } .pop.big { font-size: clamp(34px, 4.4vw, 74px); color: var(--gold); } .pop.weak { font-size: clamp(16px, 1.6vw, 26px); } .pop.bad { color: #ff9d8c; }
   @keyframes pop { 0% { transform: scale(.3) rotate(-8deg); } 16% { transform: scale(1.2) rotate(-8deg); opacity: 1; } 60% { opacity: 1; } 100% { transform: translateY(-60px) scale(1) rotate(-8deg); opacity: 0; } }
-  #cam { position: fixed; right: 2.6vw; top: calc(4vh + 7.4vw); width: min(190px, 13vw); line-height: 0; background: #000; border: 4px solid var(--ink); border-radius: var(--wobbly); overflow: hidden; } #cam video { width: 100%; transform: scaleX(-1); }
+  #cam { position: fixed; right: 2.6vw; top: calc(4vh + 7.4vw); width: min(190px, 13vw); line-height: 0; background: #000; border: 4px solid var(--ink); border-radius: var(--wobbly); overflow: hidden; transition: all .5s ease; } #cam video { width: 100%; transform: scaleX(-1); } #sight, #fill { display: none; }
+  /* setting up: the camera picture is what counts, and it has to be readable from across the room */
+  .setup #cam { width: min(100vh, 74vw); right: calc(50vw - min(50vh, 37vw)); top: 33vh; border-width: 9px; border-color: var(--gold); } .setup #cam.good { border-color: #8fd14f; } .setup #cam.lost { border-color: var(--red); } .setup #sight { display: block; position: absolute; inset: 0; width: 100%; height: 100%; transform: scaleX(-1); }
+  .setup #fill { display: block; position: absolute; left: 0; bottom: 0; width: 0; height: 18px; background: #8fd14f; } .setup #say { top: 3.5vh; } #skip { position: fixed; right: 2.6vw; bottom: 3vh; font-size: 22px; padding: 10px 22px 12px; color: var(--ink); background: var(--cream); } #skip:hover { background: #fff; }
 
   main, #end { position: fixed; inset: 0; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; padding: 5vh 6vw; color: var(--ink); background: linear-gradient(80deg, #fff6e4f8 26%, #fff6e400 58%); }
   h1 { margin: 0 0 16px; font-size: clamp(60px, 11vw, 176px); color: var(--red); } h1 span { color: var(--gold); display: block; } h1.fat, #total { -webkit-text-stroke-width: .1em; }
@@ -44,10 +47,11 @@
 <body>
 <div id="hud" hidden><div id="score" class="fat">0</div><div id="streak" class="fat"></div><div id="clock" class="fat"><span id="secs"></span><span id="round"></span></div><div id="power"><b class="fat">SMASH</b><div><i></i></div></div><div id="king" hidden><div><i></i></div></div></div>
 <div id="say" role="status"><b class="fat"></b><i></i></div>
-<div id="cam" hidden><video id="video" playsinline muted></video></div>
+<div id="cam" hidden><video id="video" playsinline muted></video><canvas id="sight"></canvas><i id="fill"></i></div>
+<button id="skip" hidden>Start anyway</button>
 <main id="title"><h1 class="fat">Mole <span>Smash</span></h1><p>Hit them fast. The harder you hit, the more it counts.</p><div class="row"><button id="go">Turn on camera</button><button id="how">How to play</button></div><p id="error" role="alert"></p><p class="small">Three 45-second bursts with 15 seconds of rest between them. You will punch, duck and jump: clear an arm's length on every side, mind a low ceiling, and stand where the camera sees you, ideally down to your knees. Video stays on this computer.</p></main>
 <section id="end" hidden><h2 class="fat" id="verdict"></h2><div id="total" class="fat"></div><dl id="stats"></dl><p id="again"></p><p id="keep" class="small"></p><aside id="board"><h3>Top scores</h3><ol id="scores"></ol></aside></section>
 <dialog id="guide" aria-labelledby="meet"><header><h2 id="meet">Meet the moles</h2><button id="got" autofocus>Got it</button></header><ul id="cards"></ul></dialog>
-<script type="module" src="main.js"></script>
+<script type="module" src="main.js" onerror="document.getElementById('error').textContent = 'Part of the game did not load. Reload the page.'"></script>
 </body>
 </html>

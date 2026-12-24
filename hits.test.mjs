@@ -18,5 +18,7 @@ assert(!play(line(guard, [0.58, 0.64, Z], 4), mole(0.58, 0.64), { sigma: 0.07 })
 const step = i => 0.07 * i; assert(!play(Array.from({ length: 9 }, (_, i) => [0.2 + step(i), 1.3, -0.2]), mole(0.56, 1.14), { shoulder: i => [0.19 + step(i), 1.44, 0] }), 'a resting hand carried past by a side step does not count');
 assert(!play(line([0.25, 0.86, 0], [0.35, 1.3, -0.25], 9), mole(0.56, 1.14)), 'raising the hands into guard does not count');
 assert(!play(line([0.3, 1.35, -0.25], [0.28, 0.86, 0], 9), mole(0.58, 0.64)), 'dropping the hands does not count');
+assert(play(line([0.3, 1.12, -0.1], [0.44, 0.76, -0.12], 3), mole(0.58, 0.64)), 'but punching down to a lower inner hole does, although the arm points almost straight down');
+assert(!play(line([0.24, 1.3, -0.1], [0.24, 0.8, -0.05], 4), mole(0.58, 0.64)), 'a hand dropped beside it does not'); 
 assert(play(line(guard, [0.05, 2.0, -0.2], 4), { x: 0, y: 2.3, z: Z, kind: 'king' }), 'reaching up to the king counts');
 console.log('ok');

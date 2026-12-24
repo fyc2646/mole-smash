@@ -16,20 +16,21 @@ function swing(path, at) {
 }
 
 /** How fast the arm itself was thrown towards the mole, kept up for about a tenth of a second. Swaying, stepping and one shaky reading do not add up to a swing.
- *  An arm that folds up or just hangs is being raised or dropped, not thrown, so it has to be nearly twice as fast. */
-export function thrown(path, at, { fold = 0.97, hang = 0.85, handicap = 0.55 } = {}) {
+ *  An arm that folds up is being pulled back, not thrown, so it has to be nearly twice as fast. */
+export function thrown(path, at, { fold = 0.97, handicap = 0.55 } = {}) {
   let best = 0;
   for (let i = 0; i < path.length; i++) for (let j = i, time = 0; j < path.length; j++) {
-    if ((time += path[j].dt) < 0.09 && path[j].dt < 0.05) continue; const from = path[i].arm, to = path[j].armTo, go = to.map((v, a) => v - from[a]), far = Math.hypot(...go), long = Math.hypot(...to), idle = long < fold * Math.hypot(...from) || -to[1] > hang * long, d = at.map((v, a) => v - path[i].p[a]);
+    if ((time += path[j].dt) < 0.09 && path[j].dt < 0.05) continue; const from = path[i].arm, to = path[j].armTo, go = to.map((v, a) => v - from[a]), far = Math.hypot(...go), idle = Math.hypot(...to) < fold * Math.hypot(...from), d = at.map((v, a) => v - path[i].p[a]);
     const flat = go[0] * d[0] + go[1] * d[1] > 0.5 * far * Math.hypot(d[0], d[1]), deep = go[0] * d[0] + go[1] * d[1] + go[2] * d[2] > 0.5 * far * Math.hypot(...d); if (flat || deep) best = Math.max(best, far / time * (idle ? handicap : 1)); break;
   }
   return best;
 }
 
 /** s: { p, was, path, speed, sigma, glove, gloveWas }; m: { x, y, z, kind }. Returns { gap, speed }, or null when it is not a hit. */
-export function contact(s, m, eye, { reach: [touch, near] = REACH[m.kind] ?? REACH.other, doubt = 0.06, ease = 0.4, throwing = SWING, ...arm } = {}) {
+export function contact(s, m, eye, { reach: [touch, near] = REACH[m.kind] ?? REACH.other, doubt = 0.06, ease = 0.4, throwing = SWING, slowest = SLOWEST, hang = 0.85, ...arm } = {}) {
   if (!s.p || s.sigma > doubt) return null;
   let g = Math.min(gap(s.was, s.p, m.x, m.y), gap(seen(s.was, m.z, eye), seen(s.p, m.z, eye), m.x, m.y)); if (s.glove) g = Math.min(g, gap(seen(s.gloveWas ?? s.glove, m.z, eye), seen(s.glove, m.z, eye), m.x, m.y));
-  const slowing = s.speed < ease * Math.max(...s.path.map(q => q.speed)); if (g > (slowing ? near : touch)) return null;
-  const at = [m.x, m.y, m.z], speed = swing(s.path, at); return speed > SLOWEST && thrown(s.path, at, arm) > throwing ? { gap: g, speed } : null;
+  // A hand that slows down close by has landed there. Not so when the arm points down: hands that are only dropped come to rest near the lower inner holes, so there it has to get to the mole
+  const slowing = s.speed < ease * Math.max(...s.path.map(q => q.speed)), hangs = s.arm && -s.arm[1] > hang * Math.hypot(...s.arm); if (g > (slowing && !hangs ? near : touch)) return null;
+  const at = [m.x, m.y, m.z], speed = swing(s.path, at); return speed > slowest && thrown(s.path, at, arm) > throwing ? { gap: g, speed } : null;
 }

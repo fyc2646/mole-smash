@@ -1,7 +1,7 @@
 #!/bin/zsh
 # Builds dist/Mole Smash.app and a disk image to share. Needs Xcode's command line tools and the body tracker (body-tracker/setup.sh, once).
 set -e; cd "${0:a:h}"; game=..; tracker=../body-tracker; app="$game/dist/Mole Smash.app"; lib=($tracker/.venv/lib/python*/site-packages/onnxruntime/capi/libonnxruntime.1.*.dylib)
-rm -rf "$game/dist"; mkdir -p "$app/Contents/"{MacOS,Frameworks,Resources/{models,web/{mole-smash,bench}}}
+rm -rf "$app" "$game/dist/Mole Smash.dmg"; mkdir -p "$app/Contents/"{MacOS,Frameworks,Resources/{models,web/{mole-smash,bench}}}
 cp $lib[1] "$app/Contents/Frameworks/libonnxruntime.1.dylib"; strip -x "$app/Contents/Frameworks/libonnxruntime.1.dylib" 2>/dev/null;      # names only a debugger needs
 cp Info.plist "$app/Contents/"; cp $tracker/models/{tracker.onnx,mhr-body.onnx} "$app/Contents/Resources/models/"; cp $tracker/models/LICENSE "$app/Contents/Resources/models/LICENSE.txt"; cp $lib[1]:h:h/ThirdPartyNotices.txt "$app/Contents/Resources/onnxruntime-notices.txt"; cp $lib[1]:h:h/LICENSE "$app/Contents/Resources/onnxruntime-license.txt"
 cp $game/*.js $game/index.html $game/*.ttf $game/FONTS-LICENSE.txt "$app/Contents/Resources/web/mole-smash/"; cp $game/LICENSE $game/LICENSE-EXCEPTION.txt "$app/Contents/Resources/"; cp $tracker/{camera.js,filter.js} "$app/Contents/Resources/web/"; cp $tracker/bench/actor.js "$app/Contents/Resources/web/bench/"

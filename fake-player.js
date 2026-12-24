@@ -1,7 +1,7 @@
 // Testing without a person (?fake): a rendered human watches the moles and hits them, seen through a pretend webcam and the real tracker.
 // #effort=0.6 plays lazily, #react=0.35 reacts slowly, #react=99 only stands on guard, #react=99&idle lets the arms hang.
 // #react=99&fidget idles restlessly: swaying, bobbing, dropping and raising the hands. None of it is a swing.
-// #dip=0.75 ducks only a little.
+// #dip=0.75 ducks only a little. #bend=0.3 hardly bends the knees for low moles and reaches down instead.
 // #leap=0.2 is how high it jumps, in metres; it is up to 0.1 s early or late.
 // #stand is clumsy: never ducks or jumps, hits bunnies, takes twins one at a time.
 // #mix varies speed and style: sideways slaps, reaching hits and punches straight at the camera, aimed by eye at what is on the screen, not always in good time.
@@ -10,7 +10,7 @@ import { makeActor } from '../bench/actor.js';
 const q = new URLSearchParams(location.hash.slice(1)), num = (k, d) => Number(q.get(k) ?? d), effort = num('effort', 1), react = num('react', 0.24);
 const a = await makeActor('https://cdn.jsdelivr.net/gh/mrdoob/three.js@r170/examples/models/gltf/readyplayer.me.glb', { distance: num('distance', 3.1), height: num('height', 1), pitch: num('pitch', 3) });
 const unit = d => { const l = Math.hypot(...d); return d.map(v => v / l); }, GUARD = [[0.4, -1, 0.3], [-0.15, 1, 0.55]], DOWN = [[0.12, -1, 0], [0.04, -1, 0.15]], flip = d => [-d[0], d[1], d[2]];
-const now = { x: 0, squat: 0, twist: 0, arms: [GUARD.map(d => [...d]), GUARD.map(flip)] }; let leapAt = -9; const LEAP = num('leap', 0.2), UP = Math.sqrt(2 * LEAP / 9.81), can = !q.has('stand') && !q.has('fidget') && react < 9; let plan = null, slam = null, last = 0, side = 0; const pick = a => a[Math.floor(Math.random() * a.length)];
+const now = { x: 0, squat: 0, twist: 0, arms: [GUARD.map(d => [...d]), GUARD.map(flip)] }; let leapAt = -9; const BEND = num('bend', 1), LEAP = num('leap', 0.2), UP = Math.sqrt(2 * LEAP / 9.81), can = !q.has('stand') && !q.has('fidget') && react < 9; let plan = null, slam = null, last = 0, side = 0; const pick = a => a[Math.floor(Math.random() * a.length)];
 /** The actor's left is their +x, which is the left (-x) of the stage. Arm 0 is the left one. */
 a.drive = time => {
   const dt = Math.min(0.06, Math.max(0.001, time - last)); last = time; const busy = ['ready', 'work', 'king'].includes(ms.mode) && ms.player.readings > 60;
@@ -30,6 +30,7 @@ a.drive = time => {
   }
   const goal = { x: now.x * 0.98, squat: 0, twist: 0, arms: [GUARD, GUARD.map(flip)] };
   if (q.has('idle') || ms.mode === 'ready' && ms.player.readings <= 60) goal.arms = [DOWN, DOWN.map(flip)];
+  if (ms.mode === 'setup') { const wide = [[1, 0.03, 0.05], [1, 0.03, 0.05]]; goal.arms = ms.setup?.hint === 'arms' ? [wide, wide.map(flip)] : [DOWN, DOWN.map(flip)]; }
   if (['rest', 'count', 'end'].includes(ms.mode) && !plan) { goal.x = 0; goal.arms = [DOWN, DOWN.map(flip)]; }
   if (duck) goal.squat = num('dip', 1.45); if (dip) goal.squat = 0.75;
   if (prey) goal.x = -(prey.x + (prey.off ??= 0.3 * Math.random() - 0.15)) / 1.5;
@@ -37,8 +38,8 @@ a.drive = time => {
   if (plan) {
     const single = !(plan.aims[0] && plan.aims[1]);
     plan.aims.forEach((aim, arm) => {
-      if (!aim) return; const m = { x: -aim[0], y: aim[1] }, s = arm ? -1 : 1, low = m.y < 0.9, reach = Math.abs(m.x) - 0.6; if (single) { goal.x = plan.mole.kind === 'king' && !plan.mole.x ? 0 : Math.sign(m.x) * Math.max(0, reach) / 1.5 + s * 0.02; goal.twist = -s * 0.25; } else goal.x = 0; goal.squat = low ? 1 : 0;
-      const shoulder = [goal.x * 1.5 + s * 0.17, 1.44 - (low ? 0.36 : 0), 0], to = unit([m.x - shoulder[0], m.y - shoulder[1], plan.forward]);
+      if (!aim) return; const m = { x: -aim[0], y: aim[1] }, s = arm ? -1 : 1, low = m.y < 0.9, reach = Math.abs(m.x) - 0.6; if (single) { goal.x = plan.mole.kind === 'king' && !plan.mole.x ? 0 : Math.sign(m.x) * Math.max(0, reach) / 1.5 + s * 0.02; goal.twist = -s * 0.25; } else goal.x = 0; goal.squat = low ? BEND : 0;
+      const shoulder = [goal.x * 1.5 + s * 0.17, 1.44 - (low ? 0.36 * BEND : 0), 0], to = unit([m.x - shoulder[0], m.y - shoulder[1], plan.forward]);
       goal.arms[arm] = time < plan.go ? [unit([s * 0.5, -0.4, -0.5]), unit([s * 0.1, 1, 0.5])] : [to, to];
     });
   }

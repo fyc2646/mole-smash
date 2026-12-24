@@ -26,12 +26,13 @@ export class Player {
   /** Pushing off the floor: on the way up fast, but maybe not off it yet. */
   get push() { const m = this.moves; return this.away < 0.3 && m.t - m.quickAt < 0.05 && m.rise > -0.25; }
 
-  /** onWait is called while the tracker is still warming up (the Mac app starts it in the background). */
+  /** onWait is called while the tracker is still warming up (the Mac app starts it in the background; a web page has to load it first, and says which part, 0 to 1, it has). */
   async start(video, onWait) {
+    if (!navigator.mediaDevices) throw new Error('This browser shares the camera only with secure pages (https).');
     const stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 60 }, facingMode: 'user' } });
     try {
       video.srcObject = stream; await video.play(); const track = stream.getVideoTracks()[0], worker = new Worker('../camera.js', { type: 'module' });
-      await new Promise((ok, no) => { worker.onmessage = ({ data }) => { if (data.open) ok(); else if (data.waiting) onWait?.(); else if (data.closed) no(new Error('The body tracker is not running. Start server.py, then reload.')); }; worker.onerror = e => no(new Error(e.message)); worker.postMessage({ socket: window.APP?.tracker ?? `ws://${location.host}/track`, patience: window.APP ? 240 : 0 }); });
+      await new Promise((ok, no) => { worker.onmessage = ({ data }) => { if (data.open) ok(); else if (data.waiting) onWait?.(data.part); else if (data.closed) no(new Error(data.why ?? 'The body tracker is not running. Start server.py, then reload.')); }; worker.onerror = e => no(new Error(e.message)); worker.postMessage({ socket: window.APP?.tracker ?? `ws://${location.host}/track`, patience: window.APP ? 240 : 0 }); });
       worker.onmessage = ({ data }) => { if (data.found !== undefined) this.read(data); };
       if (window.MediaStreamTrackProcessor) { const { readable } = new MediaStreamTrackProcessor({ track, maxBufferSize: 1 }); worker.postMessage({ frames: readable }, [readable]); }
       else { const next = async (t, m) => { video.requestVideoFrameCallback(next); const frame = await createImageBitmap(video); worker.postMessage({ frame, at: performance.timeOrigin + (m.captureTime ?? t) }, [frame]); }; video.requestVideoFrameCallback(next); }
@@ -56,7 +57,7 @@ export class Player {
   }
 
   /** Height of the neck, from its place in the picture alone. How far away it is wobbles from reading to reading, so only the slow average of that sets the scale. */
-  neck(r) { const metres = (r.place[2] + r.joints[3 * 69 + 2]) / (1.05 * Math.hypot(r.W, r.H)); this.perPixel = this.readings < 30 ? metres : this.perPixel + (metres - this.perPixel) * 0.02; return (r.H / 2 - r.flat[2 * 69 + 1]) * this.perPixel * this.scale; }
+  neck(r) { const metres = (r.place[2] + r.joints[3 * 69 + 2]) / (r.focal ?? 1.05 * Math.hypot(r.W, r.H)); this.perPixel = this.readings < 30 ? metres : this.perPixel + (metres - this.perPixel) * 0.02; return (r.H / 2 - r.flat[2 * 69 + 1]) * this.perPixel * this.scale; }
 
   /** Learns which way is up, where the floor is and how tall the player is, from the moments they stand straight. */
   level(r) {
