@@ -2,7 +2,7 @@
 import sys, glob, os, json, numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 src,out,W=sys.argv[1],sys.argv[2],int(sys.argv[3]); os.makedirs(out,exist_ok=True); d=np.load('clip.npz'); t0=json.load(open('game.json'))['log'][0][0]; shots=np.array(sorted(int(os.path.basename(f)[:-4]) for f in glob.glob('f/*.jpg'))); H=W*5//8; Z=2
-LATE=50      # ms: filming halves the game's speed and delays the cat by this much more than in real play (72 instead of 20)
+LATE=100      # ms: filming halves the game's speed, and the cat follows later than in real play: 50 ms for most moves, 160 for a jump
 iw=int(W*0.445); ih=iw*5//8; x=int(W*0.975)-iw; y=int(W*0.025); C=[(a*W,b*H) for a,b in json.load(open('corners.json'))]; bl,br,tr,tl=C
 def layer(draw): m=Image.new('L',(W*Z,H*Z),0); draw(ImageDraw.Draw(m)); return m.resize((W,H),Image.LANCZOS)
 box=lambda g:[(x-g)*Z,(y-g)*Z,(x+iw+g)*Z,(y+ih+g)*Z]; r=W*0.012
