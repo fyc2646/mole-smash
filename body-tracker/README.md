@@ -10,4 +10,4 @@ Real-time 3D tracking of a whole body and both hands from an ordinary webcam, on
 - `?fake` replaces the camera with a rendered person doing known movements, for measuring accuracy. `node filter.test.mjs` checks the filter.
 - Games built on it are listed in `GAMES` in `server.py`.
 
-The model weights are for **non-commercial use only** (see `models/LICENSE`).
+The code is under the [GPL](../LICENSE), like the rest of Mole Smash. The model weights are not: they have [their own licence](models/LICENSE) and are for **non-commercial use only**.

@@ -112,4 +112,8 @@ body-tracker/.venv/bin/python body-tracker/server.py
 
 ## Licences
 
-The tracking model is for **non-commercial use only** and has to be passed on together with [its licence](body-tracker/models/LICENSE). The app also contains [ONNX Runtime](https://github.com/microsoft/onnxruntime) (MIT) and the fonts Chewy and Barlow Condensed ([licences](FONTS-LICENSE.txt)).
+**The game** is free software under the [GNU General Public License](LICENSE), version 3 or later. Use it, change it, pass it on; if you publish your version, publish its source under the same terms. An [additional permission](LICENSE-EXCEPTION.txt) lets you combine it with the tracking model.
+
+**The tracking model** is not part of that. It has [its own licence](body-tracker/models/LICENSE), and these weights are for **non-commercial use only**. That makes the finished app, which contains them, non-commercial too.
+
+The app also contains [ONNX Runtime](https://github.com/microsoft/onnxruntime) (MIT) and the fonts Chewy and Barlow Condensed ([licences](FONTS-LICENSE.txt)).

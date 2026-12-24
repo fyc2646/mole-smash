@@ -12,5 +12,5 @@
   <key>LSApplicationCategoryType</key><string>public.app-category.action-games</string>
   <key>NSHighResolutionCapable</key><true/>
   <key>NSCameraUsageDescription</key><string>The camera lets you play with your whole body. The video never leaves this Mac.</string>
-  <key>NSHumanReadableCopyright</key><string>Free for non-commercial use</string>
+  <key>NSHumanReadableCopyright</key><string>© 2026 fyc2646. Free software under the GNU GPL 3, source at github.com/fyc2646/mole-smash. The tracking model inside is for non-commercial use only.</string>
 </dict></plist>

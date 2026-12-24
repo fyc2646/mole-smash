@@ -1,0 +1,13 @@
+Mole Smash
+Copyright (C) 2026 fyc2646
+
+This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the
+Free Software Foundation, either version 3 of the License, or (at your option) any later version. It comes without any warranty. The full text
+is in the file LICENSE.
+
+Additional permission under GNU GPL version 3 section 7
+
+If you modify this program, or any covered work, by linking or combining it with ONNX Runtime and with the InstantHMR and MHR body models (or
+modified versions of them), the licensors of this program grant you additional permission to convey the resulting work. The body models are not
+part of this program. They stay under their own licence, body-tracker/models/LICENSE, and the InstantHMR weights used here are for
+non-commercial use only.
